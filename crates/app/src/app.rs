@@ -106,6 +106,7 @@ pub enum DialogKind {
 pub struct App {
     pub db: Db,
     pub view: View,
+    pub skin: theme::SkinId,
     pub tasks: Vec<Task>,
     pub stats: (i64, i64),
     pub tasks_expanded: bool,
@@ -232,6 +233,8 @@ impl App {
             include_bytes!("../../../assets/img/arrow.gif"),
         );
 
+        let skin = theme::SkinId::from_setting(&db.get_setting_or("ui_theme", "classic"));
+        theme::set_active(skin);
         let tasks = db.tasks().unwrap_or_default();
         let stats = db.todo_stats().unwrap_or((0, 0));
         let note = db.scratchpad();
@@ -281,6 +284,7 @@ impl App {
         let mut app = Self {
             db,
             view: initial_view,
+            skin,
             tasks,
             stats,
             tasks_expanded: false,
@@ -858,9 +862,9 @@ impl App {
                                     let resp = ui.selectable_label(
                                         is_selected,
                                         theme::t(text, 12.5).color(if is_selected {
-                                            theme::BRIGHT
+                                            theme::bright()
                                         } else {
-                                            theme::GOLD
+                                            theme::gold()
                                         }),
                                     );
                                     if resp.clicked() {
@@ -870,7 +874,7 @@ impl App {
                             });
                         ui.add_space(4.0);
                         ui.label(
-                            theme::i("↑ ↓ select · enter run · esc close", 10.5).color(theme::DIM),
+                            theme::i("↑ ↓ select · enter run · esc close", 10.5).color(theme::dim()),
                         );
                     },
                 );
@@ -915,8 +919,8 @@ impl App {
                     egui::Margin::symmetric(12, 8),
                     |ui| {
                         ui.horizontal(|ui| {
-                            ui.label(theme::t(text, 12.0).color(theme::BRIGHT));
-                            if can_undo && theme::link(ui, "undo", 12.0, theme::RED).clicked() {
+                            ui.label(theme::t(text, 12.0).color(theme::bright()));
+                            if can_undo && theme::link(ui, "undo", 12.0, theme::red()).clicked() {
                                 clicked = true;
                             }
                         });
@@ -996,11 +1000,7 @@ impl App {
                 ui.spacing_mut().item_spacing = Vec2::new(6.0, 0.0);
                 let full = ui.available_width();
                 let bar_rect = egui::Rect::from_min_size(ui.cursor().min, Vec2::new(full, 36.0));
-                ui.painter().rect_filled(
-                    bar_rect,
-                    0.0,
-                    egui::Color32::from_rgba_unmultiplied(0, 0, 0, 64),
-                );
+                ui.painter().rect_filled(bar_rect, 0.0, theme::title_bar());
                 let drag = ui.interact(
                     bar_rect,
                     ui.id().with("window-drag"),
@@ -1020,9 +1020,9 @@ impl App {
                     |ui| {
                         ui.add_space(24.0);
                         ui.spacing_mut().item_spacing.x = 10.0;
-                        ui.label(theme::b("lock tf in", 16.0).color(theme::GOLD));
+                        ui.label(theme::b("lock tf in", 16.0).color(theme::gold()));
                         ui.label(
-                            theme::i("est. black mesa research facility.", 9.0).color(theme::MUTED),
+                            theme::i("est. black mesa research facility.", 9.0).color(theme::muted()),
                         );
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             self.window_controls(ui);
@@ -1037,7 +1037,7 @@ impl App {
                         egui::Pos2::new(screen.left(), line_y),
                         egui::Pos2::new(screen.right(), line_y),
                     ],
-                    Stroke::new(1.0_f32, theme::BEVEL_HI),
+                    Stroke::new(1.0_f32, theme::bevel_hi()),
                 );
                 ui.add_space(1.0);
                 ui.allocate_ui_with_layout(
@@ -1101,19 +1101,19 @@ impl App {
         border.rect_stroke(
             screen,
             0.0,
-            Stroke::new(1.0_f32, egui::Color32::BLACK),
+            Stroke::new(1.0_f32, theme::bevel_lo()),
             egui::StrokeKind::Inside,
         );
         border.rect_stroke(
             screen.shrink(1.0),
             0.0,
-            Stroke::new(1.0_f32, egui::Color32::from_rgb(0x3a, 0x24, 0x00)),
+            Stroke::new(1.0_f32, theme::line_soft()),
             egui::StrokeKind::Inside,
         );
         border.rect_stroke(
             screen.shrink(2.0),
             0.0,
-            Stroke::new(1.0_f32, egui::Color32::BLACK),
+            Stroke::new(1.0_f32, theme::bevel_lo()),
             egui::StrokeKind::Inside,
         );
 
@@ -1454,10 +1454,10 @@ impl App {
 
     pub fn section_title(ui: &mut Ui, left: &str, right: &str) {
         ui.horizontal(|ui| {
-            ui.label(theme::b(left, 17.0).color(theme::GOLD));
+            ui.label(theme::b(left, 17.0).color(theme::gold()));
             ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                 if !right.is_empty() {
-                    ui.label(theme::i(right, 11.0).color(theme::MUTED));
+                    ui.label(theme::i(right, 11.0).color(theme::muted()));
                 }
             });
         });
@@ -1571,9 +1571,9 @@ impl App {
                 let (rect, response) =
                     ui.allocate_exact_size(Vec2::new(14.0, 18.0), Sense::click());
                 let color = if response.hovered() {
-                    theme::RED_HOT
+                    theme::red_hot()
                 } else {
-                    theme::RED
+                    theme::red()
                 };
                 theme::paint_plus(ui.painter(), rect.center(), 11.0, color);
                 if response.clicked() {
@@ -1589,9 +1589,9 @@ impl App {
 
         ui.add_space(34.0);
         ui.horizontal(|ui| {
-            ui.label(theme::b("day notes", 17.0).color(theme::GOLD));
+            ui.label(theme::b("day notes", 17.0).color(theme::gold()));
             ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                ui.label(theme::i("lock the fuck in lil bitch", 11.0).color(theme::MUTED));
+                ui.label(theme::i("lock the fuck in lil bitch", 11.0).color(theme::muted()));
             });
         });
         ui.add_space(13.0);
@@ -1618,7 +1618,7 @@ impl App {
         {
             ui.horizontal(|ui| {
                 ui.add_space(16.0);
-                ui.label(theme::tc("saved ✓", 12.0, theme::MUTED));
+                ui.label(theme::tc("saved ✓", 12.0, theme::muted()));
             });
         }
     }
@@ -1651,11 +1651,7 @@ impl App {
         );
         let hovered = row_response.hovered();
         if hovered {
-            ui.painter().rect_filled(
-                row_rect,
-                0.0,
-                Color32::from_rgba_unmultiplied(215, 160, 90, 8),
-            );
+            ui.painter().rect_filled(row_rect, 0.0, theme::row_hover());
         }
         if row_response.secondary_clicked() {
             let pos = ui.ctx().pointer_latest_pos().unwrap_or(row_rect.center());
@@ -1686,9 +1682,9 @@ impl App {
             );
         } else {
             let color = if task.is_done() {
-                theme::DIM
+                theme::dim()
             } else {
-                theme::GOLD
+                theme::gold()
             };
             let galley = ui.painter().layout_no_wrap(
                 "·".into(),
@@ -1723,11 +1719,11 @@ impl App {
 
         let text_x = glyph_rect.right() + 9.0;
         let (text_color, family) = if task.is_done() {
-            (theme::DIM, theme::regular_family())
+            (theme::dim(), theme::regular_family())
         } else if task.state == "doing" {
-            (theme::BRIGHT, theme::bold_family())
+            (theme::bright(), theme::bold_family())
         } else {
-            (theme::GOLD, theme::regular_family())
+            (theme::gold(), theme::regular_family())
         };
         let galley =
             ui.painter()
@@ -1739,14 +1735,14 @@ impl App {
         ui.painter()
             .galley(text_rect.min, galley.clone(), text_color);
         if task.is_done() {
-            theme::strike(ui.painter(), text_rect, theme::DIM);
+            theme::strike(ui.painter(), text_rect, theme::dim());
         }
         if !task.details.is_empty() {
             let pencil_rect = Rect::from_center_size(
                 Pos2::new(text_rect.right() + 8.0, text_rect.center().y),
                 Vec2::new(9.0, 9.0),
             );
-            theme::paint_pencil(ui.painter(), pencil_rect, theme::MUTED);
+            theme::paint_pencil(ui.painter(), pencil_rect, theme::muted());
         }
         let text_resp = ui.interact(
             text_rect,
@@ -1773,11 +1769,11 @@ impl App {
         );
         let x_resp = ui.interact(x_rect, ui.id().with(("del", task.id)), Sense::click());
         let x_color = if x_resp.hovered() {
-            theme::RED_HOT
+            theme::red_hot()
         } else if hovered {
-            theme::MUTED
+            theme::muted()
         } else {
-            theme::DIM
+            theme::dim()
         };
         theme::paint_x(ui.painter(), x_rect.center(), 7.0, x_color);
         if x_resp.clicked() {
@@ -1846,13 +1842,13 @@ impl App {
             ui.add_space(37.0);
             ui.vertical(|ui| {
                 ui.set_width((ui.available_width() - 20.0).max(160.0));
-                ui.label(theme::i("text", 12.0).color(theme::MUTED));
+                ui.label(theme::i("text", 12.0).color(theme::muted()));
                 ui.add(
                     egui::TextEdit::singleline(&mut self.edit_text)
                         .desired_width(f32::INFINITY)
                         .font(theme::regular_font(13.0)),
                 );
-                ui.label(theme::i("details", 12.0).color(theme::MUTED));
+                ui.label(theme::i("details", 12.0).color(theme::muted()));
                 ui.add(
                     egui::TextEdit::multiline(&mut self.edit_details)
                         .hint_text("notes, commands, links...")
@@ -1861,7 +1857,7 @@ impl App {
                         .font(theme::regular_font(13.0)),
                 );
                 ui.horizontal(|ui| {
-                    if theme::link(ui, "save", 13.0, theme::RED).clicked() {
+                    if theme::link(ui, "save", 13.0, theme::red()).clicked() {
                         let prev = task.clone();
                         if self
                             .db
@@ -1883,10 +1879,10 @@ impl App {
                         .map(|t| t.elapsed() < Duration::from_millis(1200))
                         .unwrap_or(false)
                     {
-                        ui.label(theme::tc("saved ✓", 12.0, theme::MUTED));
+                        ui.label(theme::tc("saved ✓", 12.0, theme::muted()));
                     }
                     ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                        if theme::link(ui, "close", 12.0, theme::MUTED).clicked() {
+                        if theme::link(ui, "close", 12.0, theme::muted()).clicked() {
                             self.edit_id = None;
                         }
                     });
@@ -1908,7 +1904,7 @@ impl App {
             .fixed_pos(pos)
             .show(ctx, |ui| {
                 menu_frame(ui, self.ceramic.id(), |ui| {
-                    ui.label(theme::tc("set state", 11.0, theme::MUTED));
+                    ui.label(theme::tc("set state", 11.0, theme::muted()));
                     if menu_item(ui, "working on it") {
                         new_state = Some("doing");
                         close = true;
@@ -1987,7 +1983,7 @@ impl App {
                         ui.label(theme::tc(
                             format!("{} focused", views::fmt_hm(subject.focused_min)),
                             11.0,
-                            theme::MUTED,
+                            theme::muted(),
                         ));
                     }
                     if subject.state == "paused" {
@@ -2094,7 +2090,7 @@ impl App {
                     egui::Margin::symmetric(16, 12),
                     |ui| {
                         ui.horizontal(|ui| {
-                            ui.label(theme::b(dialog.title.clone(), 13.0).color(theme::BRIGHT));
+                            ui.label(theme::b(dialog.title.clone(), 13.0).color(theme::bright()));
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                 if popup_close(ui) {
                                     action = Some(false);
@@ -2102,7 +2098,7 @@ impl App {
                             });
                         });
                         ui.add_space(8.0);
-                        ui.label(theme::t(dialog.label.clone(), 12.5).color(theme::GOLD));
+                        ui.label(theme::t(dialog.label.clone(), 12.5).color(theme::gold()));
                         if !confirm_only {
                             let edit = ui.add(
                                 egui::TextEdit::singleline(&mut dialog.value)
@@ -2118,7 +2114,7 @@ impl App {
                             }
                         }
                         if let Some(error) = &dialog.error {
-                            ui.label(theme::tc(error, 12.0, theme::RED_HOT));
+                            ui.label(theme::tc(error, 12.0, theme::red_hot()));
                         }
                         ui.add_space(6.0);
                         ui.horizontal(|ui| {
@@ -2250,9 +2246,9 @@ fn load_texture(ctx: &egui::Context, name: &str, bytes: &[u8]) -> TextureHandle 
 pub fn wc_button(ui: &mut Ui, kind: &str) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(Vec2::new(24.0, 20.0), Sense::click());
     let color = if response.hovered() {
-        theme::RED
+        theme::red()
     } else {
-        theme::MUTED
+        theme::muted()
     };
     match kind {
         "min" => {
@@ -2285,9 +2281,9 @@ pub fn wc_button(ui: &mut Ui, kind: &str) -> egui::Response {
 fn popup_close(ui: &mut Ui) -> bool {
     let (rect, response) = ui.allocate_exact_size(Vec2::new(16.0, 16.0), Sense::click());
     let color = if response.hovered() {
-        theme::RED_HOT
+        theme::red_hot()
     } else {
-        theme::MUTED
+        theme::muted()
     };
     theme::paint_x(ui.painter(), rect.center(), 8.0, color);
     if response.hovered() {
@@ -2308,20 +2304,20 @@ pub fn menu_item(ui: &mut Ui, text: &str) -> bool {
     let galley = ui.painter().layout_no_wrap(
         text.to_owned(),
         FontId::new(13.0, theme::regular_family()),
-        theme::RED,
+        theme::red(),
     );
     let (rect, response) = ui.allocate_exact_size(
         Vec2::new(ui.available_width(), galley.size().y + 6.0),
         Sense::click(),
     );
     let color = if response.hovered() {
-        theme::RED_HOT
+        theme::red_hot()
     } else {
-        theme::RED
+        theme::red()
     };
     if response.hovered() {
         ui.painter()
-            .rect_filled(rect, 0.0, Color32::from_rgba_unmultiplied(215, 160, 90, 10));
+            .rect_filled(rect, 0.0, theme::menu_hover());
     }
     let galley = ui.painter().layout_no_wrap(
         text.to_owned(),

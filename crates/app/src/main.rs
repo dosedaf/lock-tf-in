@@ -194,6 +194,11 @@ fn main() -> eframe::Result {
         ..Default::default()
     };
 
+    let initial_skin = lockin_core::read_setting(&db_path, "ui_theme")
+        .map(|v| theme::SkinId::from_setting(&v))
+        .unwrap_or(theme::SkinId::Classic);
+    theme::set_active(initial_skin);
+
     let _ = std::fs::write(pid_path(), std::process::id().to_string());
     let db_for_app = db_path.clone();
     eframe::run_native(

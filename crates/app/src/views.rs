@@ -46,14 +46,14 @@ impl App {
         let blink = ui.input(|i| i.time * 3.2).sin() > -0.3;
         let clock_color = if ended {
             if blink {
-                theme::RED
+                theme::red()
             } else {
-                theme::DIM
+                theme::dim()
             }
         } else if running {
-            theme::BRIGHT
+            theme::bright()
         } else {
-            theme::GOLD
+            theme::gold()
         };
 
         // keep the timer block vertically centered in the window
@@ -62,7 +62,7 @@ impl App {
         let top = ((screen.height() - content_h) / 2.0 - ui.cursor().top()).max(0.0);
         ui.add_space(top);
         ui.vertical_centered(|ui| {
-            ui.label(theme::b(phase.to_lowercase(), 12.0).color(theme::MUTED));
+            ui.label(theme::b(phase.to_lowercase(), 12.0).color(theme::muted()));
             ui.add_space(4.0);
             theme::centered_big(ui, &fmt_clock(remaining), 44.0, clock_color);
             ui.add_space(14.0);
@@ -80,7 +80,7 @@ impl App {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 16.0;
                 ui.add_space(((ui.available_width() - total) / 2.0).max(0.0));
-                if theme::link(ui, toggle, 13.0, theme::RED).clicked() {
+                if theme::link(ui, toggle, 13.0, theme::red()).clicked() {
                     let action = if running {
                         PomoAction::Pause
                     } else {
@@ -90,11 +90,11 @@ impl App {
                     self.reload_timer();
                     self.reload_tasks();
                 }
-                if theme::link(ui, "reset", 13.0, theme::RED).clicked() {
+                if theme::link(ui, "reset", 13.0, theme::red()).clicked() {
                     let _ = self.db.pomo_action(PomoAction::Reset);
                     self.reload_timer();
                 }
-                if theme::link(ui, "skip", 13.0, theme::RED).clicked() {
+                if theme::link(ui, "skip", 13.0, theme::red()).clicked() {
                     let _ = self.db.pomo_action(PomoAction::Skip);
                     self.reload_timer();
                 }
@@ -109,11 +109,11 @@ impl App {
                         theme::bold_font(13.0),
                     );
                 ui.add_space(((ui.available_width() - total) / 2.0).max(0.0));
-                ui.label(theme::t("today ", 13.0).color(theme::MUTED));
-                ui.label(theme::b(fmt_hm(self.pomo.today_focused_min), 13.0).color(theme::BRIGHT));
+                ui.label(theme::t("today ", 13.0).color(theme::muted()));
+                ui.label(theme::b(fmt_hm(self.pomo.today_focused_min), 13.0).color(theme::bright()));
             });
             ui.add_space(14.0);
-            if theme::link(ui, "timer settings", 13.0, theme::RED).clicked() {
+            if theme::link(ui, "timer settings", 13.0, theme::red()).clicked() {
                 self.settings_open = !self.settings_open;
                 if self.settings_open {
                     self.settings_opened_frame = self.frames;
@@ -143,7 +143,7 @@ impl App {
                     egui::Margin::symmetric(16, 12),
                     |ui| {
                         ui.horizontal(|ui| {
-                            ui.label(theme::b("timer settings", 13.0).color(theme::BRIGHT));
+                            ui.label(theme::b("timer settings", 13.0).color(theme::bright()));
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                 if popup_close(ui) {
                                     act.close = true;
@@ -246,14 +246,14 @@ impl App {
     }
 
     fn settings_timer_section(&mut self, ui: &mut Ui, act: &mut SettingsActions) {
-        ui.label(theme::b("timer", 13.0).color(theme::GOLD));
+        ui.label(theme::b("timer", 13.0).color(theme::gold()));
         ui.horizontal(|ui| {
-            ui.label(theme::i("focus", 12.0).color(theme::MUTED));
+            ui.label(theme::i("focus", 12.0).color(theme::muted()));
             ui.add_sized(
                 [48.0, 24.0],
                 egui::TextEdit::singleline(&mut self.cfg_focus).font(theme::regular_font(13.0)),
             );
-            ui.label(theme::i("break", 12.0).color(theme::MUTED));
+            ui.label(theme::i("break", 12.0).color(theme::muted()));
             ui.add_sized(
                 [48.0, 24.0],
                 egui::TextEdit::singleline(&mut self.cfg_break).font(theme::regular_font(13.0)),
@@ -263,7 +263,7 @@ impl App {
         ui.checkbox(&mut self.cfg_auto, "auto-start next phase");
         ui.add_space(4.0);
         ui.horizontal(|ui| {
-            if theme::link(ui, "save", 13.0, theme::RED).clicked() {
+            if theme::link(ui, "save", 13.0, theme::red()).clicked() {
                 act.save_cfg = true;
             }
             if let Some((msg, ok, at)) = &self.cfg_msg {
@@ -271,7 +271,7 @@ impl App {
                     ui.label(theme::tc(
                         msg,
                         12.0,
-                        if *ok { theme::MUTED } else { theme::RED_HOT },
+                        if *ok { theme::muted() } else { theme::red_hot() },
                     ));
                 }
             }
@@ -288,8 +288,8 @@ impl App {
         let cur_cat = self.pomo.category.as_ref().map(|c| c.id);
         let cur_subj = self.pomo.subject.as_ref().map(|s| s.id);
 
-        ui.label(theme::b("context", 13.0).color(theme::GOLD));
-        ui.label(theme::i("category", 12.0).color(theme::MUTED));
+        ui.label(theme::b("context", 13.0).color(theme::gold()));
+        ui.label(theme::i("category", 12.0).color(theme::muted()));
         let selected = cats
             .iter()
             .find(|(id, _)| Some(*id) == cur_cat)
@@ -319,18 +319,18 @@ impl App {
                 .font(theme::regular_font(13.0)),
         );
         ui.horizontal(|ui| {
-            if theme::link(ui, "+ add", 12.0, theme::RED).clicked() {
+            if theme::link(ui, "+ add", 12.0, theme::red()).clicked() {
                 act.add_category = true;
             }
-            if theme::link(ui, "rename", 12.0, theme::RED).clicked() {
+            if theme::link(ui, "rename", 12.0, theme::red()).clicked() {
                 act.rename_category = true;
             }
-            if theme::link(ui, "delete", 12.0, theme::RED).clicked() {
+            if theme::link(ui, "delete", 12.0, theme::red()).clicked() {
                 act.delete_category = true;
             }
         });
         ui.add_space(6.0);
-        ui.label(theme::i("subject", 12.0).color(theme::MUTED));
+        ui.label(theme::i("subject", 12.0).color(theme::muted()));
         let selected = self
             .pomo
             .subject
@@ -365,9 +365,9 @@ impl App {
                 let (rect, response) =
                     ui.allocate_exact_size(egui::Vec2::new(16.0, 20.0), egui::Sense::click());
                 let color = if response.hovered() {
-                    theme::RED_HOT
+                    theme::red_hot()
                 } else {
-                    theme::RED
+                    theme::red()
                 };
                 theme::paint_plus(ui.painter(), rect.center(), 11.0, color);
                 if response.clicked() {
@@ -478,13 +478,13 @@ impl App {
             ui.painter().rect_filled(
                 row,
                 0.0,
-                egui::Color32::from_rgba_unmultiplied(215, 160, 75, 12),
+                theme::row_drag(),
             );
         }
         if drop_target {
             ui.painter().line_segment(
                 [row.left_top(), row.right_top()],
-                egui::Stroke::new(2.0_f32, theme::GOLD),
+                egui::Stroke::new(2.0_f32, theme::gold()),
             );
         }
         let collapsed = !self.group_expanded.contains(&group.id);
@@ -498,7 +498,7 @@ impl App {
             ui.painter(),
             caret_rect.center(),
             7.0,
-            theme::MUTED,
+            theme::muted(),
             if collapsed {
                 theme::Caret::Right
             } else {
@@ -519,7 +519,7 @@ impl App {
 
         let name_galley =
             ui.painter()
-                .layout_no_wrap(group.name.clone(), theme::bold_font(14.0), theme::GOLD);
+                .layout_no_wrap(group.name.clone(), theme::bold_font(14.0), theme::gold());
         let name_rect = egui::Rect::from_center_size(
             egui::Pos2::new(
                 row.left() + 16.0 + name_galley.size().x / 2.0,
@@ -533,7 +533,7 @@ impl App {
                 row.center().y - name_galley.size().y / 2.0,
             ),
             name_galley.clone(),
-            theme::GOLD,
+            theme::gold(),
         );
         let name_resp = ui.interact(
             name_rect,
@@ -565,14 +565,14 @@ impl App {
         let meta = format!("{pct} · {}/{} done", group.done, group.count);
         let meta_galley = ui
             .painter()
-            .layout_no_wrap(meta, theme::italic_font(11.0), theme::MUTED);
+            .layout_no_wrap(meta, theme::italic_font(11.0), theme::muted());
         ui.painter().galley(
             egui::Pos2::new(
                 name_rect.right() + 8.0,
                 row.center().y - meta_galley.size().y / 2.0,
             ),
             meta_galley,
-            theme::MUTED,
+            theme::muted(),
         );
 
         let trash_rect = egui::Rect::from_center_size(
@@ -589,9 +589,9 @@ impl App {
                 ui.painter(),
                 trash_rect,
                 if trash_resp.hovered() {
-                    theme::RED_HOT
+                    theme::red_hot()
                 } else {
-                    theme::MUTED
+                    theme::muted()
                 },
             );
         }
@@ -754,9 +754,9 @@ impl App {
                 let (rect, response) =
                     ui.allocate_exact_size(egui::Vec2::new(14.0, 18.0), egui::Sense::click());
                 let color = if response.hovered() {
-                    theme::RED_HOT
+                    theme::red_hot()
                 } else {
-                    theme::RED
+                    theme::red()
                 };
                 theme::paint_plus(ui.painter(), rect.center(), 11.0, color);
                 if response.clicked() {
@@ -820,20 +820,20 @@ impl App {
             ui.painter().rect_filled(
                 row,
                 0.0,
-                egui::Color32::from_rgba_unmultiplied(215, 160, 75, 12),
+                theme::row_drag(),
             );
         }
         if drop_target {
             ui.painter().line_segment(
                 [row.left_top(), row.right_top()],
-                egui::Stroke::new(2.0_f32, theme::GOLD),
+                egui::Stroke::new(2.0_f32, theme::gold()),
             );
         }
         if hovered {
             ui.painter().rect_filled(
                 row,
                 0.0,
-                egui::Color32::from_rgba_unmultiplied(215, 160, 90, 7),
+                theme::row_hover(),
             );
         }
 
@@ -847,9 +847,9 @@ impl App {
             egui::Sense::click(),
         );
         let star_color = if subject.is_next || star_resp.hovered() {
-            theme::BRIGHT
+            theme::bright()
         } else {
-            theme::DIM
+            theme::dim()
         };
         theme::paint_star(
             ui.painter(),
@@ -887,9 +887,9 @@ impl App {
             );
         } else {
             let color = match subject.state.as_str() {
-                "done" | "dropped" => theme::DIM,
-                "paused" => theme::MUTED,
-                _ => theme::GOLD,
+                "done" | "dropped" => theme::dim(),
+                "paused" => theme::muted(),
+                _ => theme::gold(),
             };
             let galley = ui
                 .painter()
@@ -921,11 +921,11 @@ impl App {
 
         let text_x = glyph_rect.right() + 8.0;
         let (color, family) = match subject.state.as_str() {
-            "doing" => (theme::BRIGHT, theme::bold_family()),
-            "paused" => (theme::MUTED, theme::italic_family()),
-            "done" => (theme::DIM, theme::regular_family()),
-            "dropped" => (theme::FAINT, theme::regular_family()),
-            _ => (theme::GOLD, theme::regular_family()),
+            "doing" => (theme::bright(), theme::bold_family()),
+            "paused" => (theme::muted(), theme::italic_family()),
+            "done" => (theme::dim(), theme::regular_family()),
+            "dropped" => (theme::faint(), theme::regular_family()),
+            _ => (theme::gold(), theme::regular_family()),
         };
         let galley = ui.painter().layout_no_wrap(
             subject.name.clone(),
@@ -974,7 +974,7 @@ impl App {
                 egui::Pos2::new(tail + 5.0, row.center().y),
                 egui::Vec2::new(7.0, 7.0),
             );
-            theme::paint_link_arrow(ui.painter(), link_rect, theme::RED);
+            theme::paint_link_arrow(ui.painter(), link_rect, theme::red());
             tail += 14.0;
         }
 
@@ -984,13 +984,13 @@ impl App {
                 egui::Align2::LEFT_CENTER,
                 "on hold",
                 theme::italic_font(11.0),
-                theme::MUTED,
+                theme::muted(),
             );
         } else if subject.stale {
             let label = format!("! {}d", subject.days_idle.unwrap_or(0));
             let galley =
                 ui.painter()
-                    .layout_no_wrap(label.clone(), theme::italic_font(11.0), theme::RED);
+                    .layout_no_wrap(label.clone(), theme::italic_font(11.0), theme::red());
             let badge_rect = egui::Rect::from_min_size(
                 egui::Pos2::new(tail, row.center().y - galley.size().y / 2.0),
                 galley.size(),
@@ -1001,9 +1001,9 @@ impl App {
                 egui::Sense::click(),
             );
             let c = if badge_resp.hovered() {
-                theme::RED_HOT
+                theme::red_hot()
             } else {
-                theme::RED
+                theme::red()
             };
             let galley = ui
                 .painter()
@@ -1028,7 +1028,7 @@ impl App {
                 egui::Align2::LEFT_CENTER,
                 format!("zzz until {until}"),
                 theme::italic_font(11.0),
-                theme::MUTED,
+                theme::muted(),
             );
         }
 
@@ -1045,9 +1045,9 @@ impl App {
             ui.painter(),
             kebab_rect.center(),
             if kebab_resp.hovered() {
-                theme::MUTED
+                theme::muted()
             } else {
-                theme::FAINT
+                theme::faint()
             },
         );
         if kebab_resp.clicked() {
@@ -1067,20 +1067,20 @@ impl App {
             ui.add_space(37.0);
             ui.vertical(|ui| {
                 ui.set_width((ui.available_width() - 20.0).max(160.0));
-                ui.label(theme::i("name", 12.0).color(theme::MUTED));
+                ui.label(theme::i("name", 12.0).color(theme::muted()));
                 ui.add(
                     egui::TextEdit::singleline(&mut self.trk_name)
                         .desired_width(f32::INFINITY)
                         .font(theme::regular_font(13.0)),
                 );
-                ui.label(theme::i("resource link (url)", 12.0).color(theme::MUTED));
+                ui.label(theme::i("resource link (url)", 12.0).color(theme::muted()));
                 ui.add(
                     egui::TextEdit::singleline(&mut self.trk_url)
                         .hint_text("https://...")
                         .desired_width(f32::INFINITY)
                         .font(theme::regular_font(13.0)),
                 );
-                ui.label(theme::i("notes", 12.0).color(theme::MUTED));
+                ui.label(theme::i("notes", 12.0).color(theme::muted()));
                 ui.add(
                     egui::TextEdit::multiline(&mut self.trk_notes)
                         .desired_width(f32::INFINITY)
@@ -1096,17 +1096,17 @@ impl App {
                     format!("{:.0} {}", subject.unit_done, subject.unit_label)
                 };
                 ui.horizontal(|ui| {
-                    ui.label(theme::i("progress", 12.0).color(theme::MUTED));
-                    ui.label(theme::t(&unit, 12.5).color(theme::BRIGHT));
-                    if theme::link(ui, "-1", 12.0, theme::RED).clicked() {
+                    ui.label(theme::i("progress", 12.0).color(theme::muted()));
+                    ui.label(theme::t(&unit, 12.5).color(theme::bright()));
+                    if theme::link(ui, "-1", 12.0, theme::red()).clicked() {
                         let _ = self.db.subject_progress(subject.id, Some(-1.0), None, "");
                         self.reload_tracker();
                     }
-                    if theme::link(ui, "+1", 12.0, theme::RED).clicked() {
+                    if theme::link(ui, "+1", 12.0, theme::red()).clicked() {
                         let _ = self.db.subject_progress(subject.id, Some(1.0), None, "");
                         self.reload_tracker();
                     }
-                    if theme::link(ui, "+10", 12.0, theme::RED).clicked() {
+                    if theme::link(ui, "+10", 12.0, theme::red()).clicked() {
                         let _ = self.db.subject_progress(subject.id, Some(10.0), None, "");
                         self.reload_tracker();
                     }
@@ -1118,7 +1118,7 @@ impl App {
                             .hint_text("set...")
                             .font(theme::regular_font(12.0)),
                     );
-                    if theme::link(ui, "set", 12.0, theme::RED).clicked() {
+                    if theme::link(ui, "set", 12.0, theme::red()).clicked() {
                         if let Ok(value) = self.trk_set.trim().parse::<f64>() {
                             let undo = self.progress_undo(subject);
                             if self
@@ -1134,10 +1134,10 @@ impl App {
                             }
                         }
                     }
-                    ui.label(theme::i("absolute value", 10.5).color(theme::DIM));
+                    ui.label(theme::i("absolute value", 10.5).color(theme::dim()));
                 });
                 ui.horizontal(|ui| {
-                    if theme::link(ui, "save", 13.0, theme::RED).clicked() {
+                    if theme::link(ui, "save", 13.0, theme::red()).clicked() {
                         let name = self.trk_name.trim().to_string();
                         if !name.is_empty()
                             && self
@@ -1157,7 +1157,7 @@ impl App {
                         }
                     }
                     ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                        if theme::link(ui, "close", 12.0, theme::MUTED).clicked() {
+                        if theme::link(ui, "close", 12.0, theme::muted()).clicked() {
                             self.tracker_editor = None;
                         }
                     });
@@ -1177,7 +1177,7 @@ impl App {
         let mut open_card: Option<lockin_core::CardKind> = None;
 
         ui.horizontal(|ui| {
-            ui.label(theme::b("summary", 17.0).color(theme::GOLD));
+            ui.label(theme::b("summary", 17.0).color(theme::gold()));
             ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                 for (label, days) in [
                     ("all", None),
@@ -1186,7 +1186,7 @@ impl App {
                     ("7d", Some(7i64)),
                 ] {
                     let current = self.summary_range == days;
-                    let color = if current { theme::BRIGHT } else { theme::RED };
+                    let color = if current { theme::bright() } else { theme::red() };
                     if theme::link(ui, label, 12.0, color).clicked() && !current {
                         self.summary_range = days;
                         self.reload_summary();
@@ -1196,47 +1196,43 @@ impl App {
         });
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
-            ui.label(theme::b(fmt_hm(summary.total_min), 13.0).color(theme::BRIGHT));
-            ui.label(theme::i("total focused", 11.0).color(theme::MUTED));
-            ui.label(theme::tc(" ·  ", 12.0, theme::FAINT));
-            ui.label(theme::b(fmt_hm(summary.avg_per_focus_day), 13.0).color(theme::BRIGHT));
-            ui.label(theme::i("average focused", 11.0).color(theme::MUTED));
-            ui.label(theme::tc(" ·  ", 12.0, theme::FAINT));
-            ui.label(theme::b(format!("{}d", summary.streak_current), 13.0).color(theme::BRIGHT));
-            ui.label(theme::i("current streak", 11.0).color(theme::MUTED));
+            ui.label(theme::b(fmt_hm(summary.total_min), 13.0).color(theme::bright()));
+            ui.label(theme::i("total focused", 11.0).color(theme::muted()));
+            ui.label(theme::tc(" ·  ", 12.0, theme::faint()));
+            ui.label(theme::b(fmt_hm(summary.avg_per_focus_day), 13.0).color(theme::bright()));
+            ui.label(theme::i("average focused", 11.0).color(theme::muted()));
+            ui.label(theme::tc(" ·  ", 12.0, theme::faint()));
+            ui.label(theme::b(format!("{}d", summary.streak_current), 13.0).color(theme::bright()));
+            ui.label(theme::i("current streak", 11.0).color(theme::muted()));
         });
 
         let mut new_mode: Option<crate::app::HeatmapMode> = None;
         let mut new_year: Option<i32> = None;
         ui.add_space(18.0);
         ui.horizontal(|ui| {
-            ui.label(theme::b("heatmap", 13.0).color(theme::GOLD));
+            ui.label(theme::b("heatmap", 13.0).color(theme::gold()));
             for (mode, label) in [
                 (crate::app::HeatmapMode::Calendar, "jan 1"),
                 (crate::app::HeatmapMode::SinceFirst, "first session"),
             ] {
                 let current = self.heatmap_mode == mode;
-                let color = if current { theme::BRIGHT } else { theme::RED };
+                let color = if current { theme::bright() } else { theme::red() };
                 if theme::link(ui, label, 11.5, color).clicked() && !current {
                     new_mode = Some(mode);
                 }
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                ui.label(theme::i("more", 9.5).color(theme::DIM));
-                for color in [
-                    egui::Color32::from_rgb(0xd8, 0xa2, 0x48),
-                    egui::Color32::from_rgb(0xa8, 0x78, 0x30),
-                    egui::Color32::from_rgb(0x7a, 0x56, 0x20),
-                    egui::Color32::from_rgb(0x4a, 0x34, 0x14),
-                ] {
+                ui.label(theme::i("more", 9.5).color(theme::dim()));
+                let levels = theme::heat_levels();
+                for color in [levels[3], levels[2], levels[1], levels[0]] {
                     let (r, _) =
                         ui.allocate_exact_size(egui::Vec2::splat(8.0), egui::Sense::hover());
                     ui.painter().rect_filled(r, 0.0, color);
                 }
-                ui.label(theme::i("less", 9.5).color(theme::DIM));
+                ui.label(theme::i("less", 9.5).color(theme::dim()));
                 ui.add_space(14.0);
                 if self.heatmap_mode == crate::app::HeatmapMode::Calendar {
-                    if theme::link(ui, "›", 12.0, theme::RED).clicked() {
+                    if theme::link(ui, "›", 12.0, theme::red()).clicked() {
                         if let Some(idx) = self
                             .heatmap_years
                             .iter()
@@ -1247,8 +1243,8 @@ impl App {
                             }
                         }
                     }
-                    ui.label(theme::b(self.heatmap_year.to_string(), 12.0).color(theme::BRIGHT));
-                    if theme::link(ui, "‹", 12.0, theme::RED).clicked() {
+                    ui.label(theme::b(self.heatmap_year.to_string(), 12.0).color(theme::bright()));
+                    if theme::link(ui, "‹", 12.0, theme::red()).clicked() {
                         if let Some(idx) = self
                             .heatmap_years
                             .iter()
@@ -1260,7 +1256,7 @@ impl App {
                         }
                     }
                 } else {
-                    ui.label(theme::i(self.heatmap_label.clone(), 10.5).color(theme::MUTED));
+                    ui.label(theme::i(self.heatmap_label.clone(), 10.5).color(theme::muted()));
                 }
             });
         });
@@ -1293,33 +1289,29 @@ impl App {
                 let (plate, _) =
                     ui.allocate_exact_size(egui::Vec2::new(avail, height), egui::Sense::hover());
                 let painter = ui.painter();
-                painter.rect_filled(
-                    plate,
-                    0.0,
-                    egui::Color32::from_rgba_unmultiplied(8, 5, 1, 110),
-                );
+                painter.rect_filled(plate, 0.0, theme::plate_bg());
                 painter.line_segment(
                     [plate.left_top(), plate.right_top()],
-                    egui::Stroke::new(1.0_f32, egui::Color32::BLACK),
+                    egui::Stroke::new(1.0_f32, theme::bevel_lo()),
                 );
                 painter.line_segment(
                     [plate.left_top(), plate.left_bottom()],
-                    egui::Stroke::new(1.0_f32, egui::Color32::BLACK),
+                    egui::Stroke::new(1.0_f32, theme::bevel_lo()),
                 );
                 painter.line_segment(
                     [plate.left_bottom(), plate.right_bottom()],
-                    egui::Stroke::new(1.0_f32, theme::BEVEL_HI),
+                    egui::Stroke::new(1.0_f32, theme::bevel_hi()),
                 );
                 painter.line_segment(
                     [plate.right_top(), plate.right_bottom()],
-                    egui::Stroke::new(1.0_f32, theme::BEVEL_HI),
+                    egui::Stroke::new(1.0_f32, theme::bevel_hi()),
                 );
                 painter.line_segment(
                     [
                         plate.left_top() + egui::Vec2::new(1.0, 1.0),
                         plate.right_top() + egui::Vec2::new(-1.0, 1.0),
                     ],
-                    egui::Stroke::new(1.0_f32, egui::Color32::from_rgba_unmultiplied(0, 0, 0, 90)),
+                    egui::Stroke::new(1.0_f32, theme::plate_shadow()),
                 );
                 let grid_width = cols as f32 * (cell + gap) - gap;
                 let grid_left = plate.left() + ((plate.width() - grid_width) / 2.0).max(36.0);
@@ -1336,7 +1328,7 @@ impl App {
                                     egui::Align2::LEFT_TOP,
                                     date.format("%b").to_string().to_lowercase(),
                                     theme::italic_font(9.5),
-                                    theme::DIM,
+                                    theme::dim(),
                                 );
                                 last_label_x = x;
                             }
@@ -1352,16 +1344,11 @@ impl App {
                         egui::Align2::LEFT_CENTER,
                         label,
                         theme::italic_font(9.5),
-                        theme::DIM,
+                        theme::dim(),
                     );
                 }
                 let max_min = heat.iter().map(|d| d.minutes).max().unwrap_or(0).max(1) as f32;
-                let levels = [
-                    egui::Color32::from_rgb(0x4a, 0x34, 0x14),
-                    egui::Color32::from_rgb(0x7a, 0x56, 0x20),
-                    egui::Color32::from_rgb(0xa8, 0x78, 0x30),
-                    egui::Color32::from_rgb(0xd8, 0xa2, 0x48),
-                ];
+                let levels = theme::heat_levels();
                 for (i, day) in heat.iter().enumerate() {
                     let idx = first_col + i;
                     let col = idx / 7;
@@ -1374,26 +1361,19 @@ impl App {
                     let future = date.map(|d| d > today).unwrap_or(false);
                     let is_today = date.map(|d| d == today).unwrap_or(false);
                     if future {
-                        painter.rect_filled(
-                            rect,
-                            0.0,
-                            egui::Color32::from_rgba_unmultiplied(19, 11, 3, 80),
-                        );
+                        painter.rect_filled(rect, 0.0, theme::cell_future_bg());
                         painter.rect_stroke(
                             rect,
                             0.0,
-                            egui::Stroke::new(
-                                1.0_f32,
-                                egui::Color32::from_rgba_unmultiplied(138, 98, 40, 110),
-                            ),
+                            egui::Stroke::new(1.0_f32, theme::cell_future_stroke()),
                             egui::StrokeKind::Inside,
                         );
                     } else if day.minutes == 0 {
-                        painter.rect_filled(rect, 0.0, egui::Color32::from_rgb(0x13, 0x0b, 0x03));
+                        painter.rect_filled(rect, 0.0, theme::cell_zero_bg());
                         painter.rect_stroke(
                             rect,
                             0.0,
-                            egui::Stroke::new(1.0_f32, theme::LINE_SOFT),
+                            egui::Stroke::new(1.0_f32, theme::line_soft()),
                             egui::StrokeKind::Inside,
                         );
                     } else {
@@ -1404,10 +1384,7 @@ impl App {
                         painter.rect_stroke(
                             rect,
                             0.0,
-                            egui::Stroke::new(
-                                1.0_f32,
-                                egui::Color32::from_rgba_unmultiplied(0, 0, 0, 80),
-                            ),
+                            egui::Stroke::new(1.0_f32, theme::cell_stroke()),
                             egui::StrokeKind::Inside,
                         );
                     }
@@ -1415,7 +1392,7 @@ impl App {
                         painter.rect_stroke(
                             rect,
                             0.0,
-                            egui::Stroke::new(1.0_f32, theme::BRIGHT),
+                            egui::Stroke::new(1.0_f32, theme::bright()),
                             egui::StrokeKind::Inside,
                         );
                     }
@@ -1425,7 +1402,7 @@ impl App {
             }
         }
         ui.add_space(20.0);
-        ui.label(theme::b("last 7 days by category", 13.0).color(theme::GOLD));
+        ui.label(theme::b("last 7 days by category", 13.0).color(theme::gold()));
         if summary.daily_categories.iter().all(|d| d.total == 0) {
             theme::empty_note(ui, "no focus in the last 7 days", 16.0);
         } else {
@@ -1433,11 +1410,11 @@ impl App {
                 ui.horizontal_wrapped(|ui| {
                     ui.spacing_mut().item_spacing.x = 5.0;
                     ui.add_space(16.0);
-                    ui.label(theme::b(day.label.clone(), 13.0).color(theme::BRIGHT));
+                    ui.label(theme::b(day.label.clone(), 13.0).color(theme::bright()));
                     if day.total == 0 {
-                        ui.label(theme::tc("—", 13.0, theme::GOLD));
+                        ui.label(theme::tc("—", 13.0, theme::gold()));
                     } else {
-                        ui.label(theme::t(fmt_hm(day.total), 13.0).color(theme::GOLD));
+                        ui.label(theme::t(fmt_hm(day.total), 13.0).color(theme::gold()));
                     }
                     if !day.cats.is_empty() {
                         let inside = day
@@ -1446,29 +1423,29 @@ impl App {
                             .map(|(name, min)| format!("{name} {}", fmt_hm(*min)))
                             .collect::<Vec<_>>()
                             .join(", ");
-                        ui.label(theme::i(format!("( {inside} )"), 11.0).color(theme::MUTED));
+                        ui.label(theme::i(format!("( {inside} )"), 11.0).color(theme::muted()));
                     }
                 });
             }
         }
 
         ui.add_space(22.0);
-        ui.label(theme::b("weekly", 13.0).color(theme::GOLD));
+        ui.label(theme::b("weekly", 13.0).color(theme::gold()));
         for week in &summary.weeks {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 5.0;
                 ui.add_space(16.0);
-                ui.label(theme::b(week.label.clone(), 13.0).color(theme::BRIGHT));
+                ui.label(theme::b(week.label.clone(), 13.0).color(theme::bright()));
                 if week.min == 0 {
-                    ui.label(theme::tc("—", 13.0, theme::GOLD));
+                    ui.label(theme::tc("—", 13.0, theme::gold()));
                 } else {
-                    ui.label(theme::t(fmt_hm(week.min), 13.0).color(theme::GOLD));
+                    ui.label(theme::t(fmt_hm(week.min), 13.0).color(theme::gold()));
                 }
             });
         }
 
         ui.add_space(22.0);
-        ui.label(theme::b("monthly", 13.0).color(theme::GOLD));
+        ui.label(theme::b("monthly", 13.0).color(theme::gold()));
         if summary.months.is_empty() {
             theme::empty_note(ui, "no months tracked yet", 16.0);
         }
@@ -1476,13 +1453,13 @@ impl App {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 5.0;
                 ui.add_space(16.0);
-                ui.label(theme::b(month.label.clone(), 13.0).color(theme::BRIGHT));
-                ui.label(theme::t(fmt_hm(month.min), 13.0).color(theme::GOLD));
+                ui.label(theme::b(month.label.clone(), 13.0).color(theme::bright()));
+                ui.label(theme::t(fmt_hm(month.min), 13.0).color(theme::gold()));
             });
         }
 
         ui.add_space(22.0);
-        ui.label(theme::b("hourly", 13.0).color(theme::GOLD));
+        ui.label(theme::b("hourly", 13.0).color(theme::gold()));
         let hours = summary.hours.clone();
         let max_hour = hours.iter().copied().max().unwrap_or(0).max(1) as f32;
         let (chart_rect, _) = ui.allocate_exact_size(
@@ -1507,9 +1484,9 @@ impl App {
                 bar,
                 0.0,
                 if v > 0.0 {
-                    theme::GOLD
+                    theme::gold()
                 } else {
-                    egui::Color32::from_rgb(0x2a, 0x1a, 0x08)
+                    theme::bar_zero()
                 },
             );
             ui.interact(
@@ -1526,7 +1503,7 @@ impl App {
                 egui::Align2::LEFT_BOTTOM,
                 format!("{h:02}"),
                 theme::italic_font(9.0),
-                theme::DIM,
+                theme::dim(),
             );
         }
         ui.painter().line_segment(
@@ -1534,22 +1511,22 @@ impl App {
                 egui::Pos2::new(chart_rect.left(), base_y),
                 egui::Pos2::new(chart_rect.right(), base_y),
             ],
-            egui::Stroke::new(1.0_f32, theme::LINE_SOFT),
+            egui::Stroke::new(1.0_f32, theme::line_soft()),
         );
 
         ui.add_space(26.0);
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 8.0;
-            ui.label(theme::t("export:", 12.0).color(theme::MUTED));
-            if theme::link(ui, "today", 12.0, theme::RED).clicked() {
+            ui.label(theme::t("export:", 12.0).color(theme::muted()));
+            if theme::link(ui, "today", 12.0, theme::red()).clicked() {
                 open_card = Some(lockin_core::CardKind::Day);
             }
-            ui.label(theme::tc("·", 12.0, theme::FAINT));
-            if theme::link(ui, "week", 12.0, theme::RED).clicked() {
+            ui.label(theme::tc("·", 12.0, theme::faint()));
+            if theme::link(ui, "week", 12.0, theme::red()).clicked() {
                 open_card = Some(lockin_core::CardKind::Week);
             }
-            ui.label(theme::tc("·", 12.0, theme::FAINT));
-            if theme::link(ui, "month", 12.0, theme::RED).clicked() {
+            ui.label(theme::tc("·", 12.0, theme::faint()));
+            if theme::link(ui, "month", 12.0, theme::red()).clicked() {
                 if let Ok((y, m)) = parse_month(&self.export_month) {
                     open_card = Some(lockin_core::CardKind::Month { year: y, month: m });
                 }
@@ -1719,52 +1696,52 @@ impl App {
         Self::section_title(ui, "settings", "");
         ui.add_space(12.0);
 
-        ui.label(theme::b("window", 13.0).color(theme::GOLD));
+        ui.label(theme::b("window", 13.0).color(theme::gold()));
         ui.label(
             theme::i(
                 "default size — resizing the window saves automatically",
                 11.0,
             )
-            .color(theme::MUTED),
+            .color(theme::muted()),
         );
         ui.add_space(6.0);
         ui.horizontal(|ui| {
-            ui.label(theme::i("width", 12.0).color(theme::MUTED));
+            ui.label(theme::i("width", 12.0).color(theme::muted()));
             ui.add_sized(
                 [76.0, 24.0],
                 egui::TextEdit::singleline(&mut self.settings_w).font(theme::regular_font(13.0)),
             );
             ui.add_space(8.0);
-            ui.label(theme::i("height", 12.0).color(theme::MUTED));
+            ui.label(theme::i("height", 12.0).color(theme::muted()));
             ui.add_sized(
                 [76.0, 24.0],
                 egui::TextEdit::singleline(&mut self.settings_h).font(theme::regular_font(13.0)),
             );
-            if theme::link(ui, "apply", 13.0, theme::RED).clicked() {
+            if theme::link(ui, "apply", 13.0, theme::red()).clicked() {
                 let w = self.settings_w.trim().parse::<f32>().unwrap_or(-1.0);
                 let h = self.settings_h.trim().parse::<f32>().unwrap_or(-1.0);
                 self.apply_window_size(ui.ctx(), w, h);
             }
-            if theme::link(ui, "fit to screen", 12.0, theme::RED).clicked() {
+            if theme::link(ui, "fit to screen", 12.0, theme::red()).clicked() {
                 if let Some(mon) = ui.ctx().input(|i| i.viewport().monitor_size) {
                     self.settings_w = format!("{:.0}", mon.x * 0.9);
                     self.settings_h = format!("{:.0}", mon.y * 0.85);
                     self.apply_window_size(ui.ctx(), mon.x * 0.9, mon.y * 0.85);
                 }
             }
-            if theme::link(ui, "use current", 12.0, theme::RED).clicked() {
+            if theme::link(ui, "use current", 12.0, theme::red()).clicked() {
                 let (w, h) = self.native_window_size(ui.ctx());
                 self.settings_w = w.to_string();
                 self.settings_h = h.to_string();
             }
-            if theme::link(ui, "reset", 12.0, theme::RED).clicked() {
+            if theme::link(ui, "reset", 12.0, theme::red()).clicked() {
                 self.settings_w = "960".into();
                 self.settings_h = "780".into();
                 self.apply_window_size(ui.ctx(), 960.0, 780.0);
             }
         });
         let (cw, ch) = self.native_window_size(ui.ctx());
-        ui.label(theme::i(format!("current: {cw} × {ch}"), 11.0).color(theme::DIM));
+        ui.label(theme::i(format!("current: {cw} × {ch}"), 11.0).color(theme::dim()));
         ui.add_space(8.0);
         let top = ui.checkbox(&mut self.always_on_top, "always on top");
         if top.changed() {
@@ -1788,19 +1765,19 @@ impl App {
                 std::time::Instant::now(),
             ));
         }
-        ui.label(theme::i("keeps the window above other apps", 11.0).color(theme::DIM));
+        ui.label(theme::i("keeps the window above other apps", 11.0).color(theme::dim()));
 
         ui.add_space(24.0);
-        ui.label(theme::b("zoom", 13.0).color(theme::GOLD));
-        ui.label(theme::i("applies to the whole ui · saved", 11.0).color(theme::MUTED));
+        ui.label(theme::b("zoom", 13.0).color(theme::gold()));
+        ui.label(theme::i("applies to the whole ui · saved", 11.0).color(theme::muted()));
         ui.add_space(6.0);
         ui.horizontal(|ui| {
             ui.add_sized(
                 [64.0, 24.0],
                 egui::TextEdit::singleline(&mut self.settings_zoom).font(theme::regular_font(13.0)),
             );
-            ui.label(theme::t("%", 12.0).color(theme::MUTED));
-            if theme::link(ui, "apply", 13.0, theme::RED).clicked() {
+            ui.label(theme::t("%", 12.0).color(theme::muted()));
+            if theme::link(ui, "apply", 13.0, theme::red()).clicked() {
                 let z = self.settings_zoom.trim().parse::<f32>().unwrap_or(-1.0);
                 if !(90.0..=200.0).contains(&z) {
                     self.settings_msg =
@@ -1814,17 +1791,17 @@ impl App {
                     ));
                 }
             }
-            if theme::link(ui, "reset 155%", 12.0, theme::RED).clicked() {
+            if theme::link(ui, "reset 155%", 12.0, theme::red()).clicked() {
                 self.settings_zoom = "155".into();
                 self.set_zoom(ui.ctx(), 1.55);
                 self.settings_msg =
                     Some(("zoom 155% saved".into(), true, std::time::Instant::now()));
             }
         });
-        ui.label(theme::i("Ctrl + / Ctrl - / Ctrl 0 also zoom", 11.0).color(theme::DIM));
+        ui.label(theme::i("Ctrl + / Ctrl - / Ctrl 0 also zoom", 11.0).color(theme::dim()));
         ui.add_space(26.0);
-        ui.label(theme::b("categories", 13.0).color(theme::GOLD));
-        ui.label(theme::i("merge duplicates and clean unallocated time", 11.0).color(theme::MUTED));
+        ui.label(theme::b("categories", 13.0).color(theme::gold()));
+        ui.label(theme::i("merge duplicates and clean unallocated time", 11.0).color(theme::muted()));
         ui.add_space(6.0);
         let cats = self.categories.clone();
         let mut rename: Option<(i64, String)> = None;
@@ -1837,13 +1814,13 @@ impl App {
             .show(ui, |ui| {
                 for c in &cats {
                     ui.horizontal(|ui| {
-                        ui.label(theme::t(&c.name, 12.5).color(theme::GOLD));
-                        ui.label(theme::i(fmt_hm(c.total_min), 11.0).color(theme::MUTED));
+                        ui.label(theme::t(&c.name, 12.5).color(theme::gold()));
+                        ui.label(theme::i(fmt_hm(c.total_min), 11.0).color(theme::muted()));
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if theme::link(ui, "delete", 11.0, theme::RED).clicked() {
+                            if theme::link(ui, "delete", 11.0, theme::red()).clicked() {
                                 delete = Some((c.id, c.name.clone()));
                             }
-                            if theme::link(ui, "rename", 11.0, theme::RED).clicked() {
+                            if theme::link(ui, "rename", 11.0, theme::red()).clicked() {
                                 rename = Some((c.id, c.name.clone()));
                             }
                         });
@@ -1870,7 +1847,7 @@ impl App {
                         }
                     }
                 });
-            ui.label(theme::i("→", 12.0).color(theme::MUTED));
+            ui.label(theme::i("→", 12.0).color(theme::muted()));
             let selected_to = cats
                 .iter()
                 .find(|c| Some(c.id) == self.cat_merge_to)
@@ -1889,14 +1866,14 @@ impl App {
                         }
                     }
                 });
-            if theme::link(ui, "merge", 12.0, theme::RED).clicked() {
+            if theme::link(ui, "merge", 12.0, theme::red()).clicked() {
                 do_merge = true;
             }
         });
         let unalloc = self.db.unallocated_minutes().unwrap_or(0);
         ui.horizontal_wrapped(|ui| {
             ui.label(
-                theme::i(format!("unallocated: {}", fmt_hm(unalloc)), 11.0).color(theme::MUTED),
+                theme::i(format!("unallocated: {}", fmt_hm(unalloc)), 11.0).color(theme::muted()),
             );
             let selected = cats
                 .iter()
@@ -1916,7 +1893,7 @@ impl App {
                         }
                     }
                 });
-            if theme::link(ui, "assign", 12.0, theme::RED).clicked() {
+            if theme::link(ui, "assign", 12.0, theme::red()).clicked() {
                 do_assign = true;
             }
         });
@@ -1980,7 +1957,7 @@ impl App {
                 ui.label(theme::tc(
                     msg,
                     12.0,
-                    if *ok { theme::MUTED } else { theme::RED_HOT },
+                    if *ok { theme::muted() } else { theme::red_hot() },
                 ));
             }
         }
@@ -1994,30 +1971,30 @@ impl App {
         let mut import_now = false;
 
         ui.add_space(4.0);
-        ui.label(theme::b("log time", 13.0).color(theme::GOLD));
+        ui.label(theme::b("log time", 13.0).color(theme::gold()));
         ui.horizontal_wrapped(|ui| {
-            ui.label(theme::i("date", 12.0).color(theme::MUTED));
+            ui.label(theme::i("date", 12.0).color(theme::muted()));
             ui.add_sized(
                 [96.0, 24.0],
                 egui::TextEdit::singleline(&mut self.log_date)
                     .hint_text("YYYY-MM-DD")
                     .font(theme::regular_font(13.0)),
             );
-            ui.label(theme::i("start", 12.0).color(theme::MUTED));
+            ui.label(theme::i("start", 12.0).color(theme::muted()));
             ui.add_sized(
                 [58.0, 24.0],
                 egui::TextEdit::singleline(&mut self.log_start)
                     .hint_text("HH:MM")
                     .font(theme::regular_font(13.0)),
             );
-            ui.label(theme::i("end", 12.0).color(theme::MUTED));
+            ui.label(theme::i("end", 12.0).color(theme::muted()));
             ui.add_sized(
                 [58.0, 24.0],
                 egui::TextEdit::singleline(&mut self.log_end)
                     .hint_text("HH:MM")
                     .font(theme::regular_font(13.0)),
             );
-            ui.label(theme::i("or min", 12.0).color(theme::MUTED));
+            ui.label(theme::i("or min", 12.0).color(theme::muted()));
             ui.add_sized(
                 [48.0, 24.0],
                 egui::TextEdit::singleline(&mut self.log_minutes)
@@ -2029,17 +2006,17 @@ impl App {
             } else {
                 "add"
             };
-            if theme::link(ui, action, 13.0, theme::RED).clicked() {
+            if theme::link(ui, action, 13.0, theme::red()).clicked() {
                 self.commit_log();
             }
-            if self.log_editing.is_some() && theme::link(ui, "cancel", 12.0, theme::MUTED).clicked()
+            if self.log_editing.is_some() && theme::link(ui, "cancel", 12.0, theme::muted()).clicked()
             {
                 self.log_editing = None;
                 self.log_msg = None;
             }
         });
         ui.horizontal_wrapped(|ui| {
-            ui.label(theme::i("category", 12.0).color(theme::MUTED));
+            ui.label(theme::i("category", 12.0).color(theme::muted()));
             let cats = self.categories.clone();
             let selected = cats
                 .iter()
@@ -2065,7 +2042,7 @@ impl App {
                         }
                     }
                 });
-            ui.label(theme::i("subject", 12.0).color(theme::MUTED));
+            ui.label(theme::i("subject", 12.0).color(theme::muted()));
             let subjects = self.subjects.clone();
             let selected = subjects
                 .iter()
@@ -2100,13 +2077,13 @@ impl App {
                 ui.label(theme::tc(
                     msg,
                     12.0,
-                    if *ok { theme::MUTED } else { theme::RED_HOT },
+                    if *ok { theme::muted() } else { theme::red_hot() },
                 ));
             }
         }
 
         ui.add_space(12.0);
-        if theme::link(ui, "import from pomofocus", 17.0, theme::RED).clicked() {
+        if theme::link(ui, "import from pomofocus", 17.0, theme::red()).clicked() {
             self.import_open = !self.import_open;
         }
         if self.import_open {
@@ -2124,24 +2101,24 @@ impl App {
             ui.add_space(6.0);
             ui.horizontal(|ui| {
                 ui.add_space(16.0);
-                if theme::link(ui, "preview", 13.0, theme::RED).clicked() {
+                if theme::link(ui, "preview", 13.0, theme::red()).clicked() {
                     import_preview = true;
                 }
-                if theme::link(ui, "import", 13.0, theme::RED).clicked() {
+                if theme::link(ui, "import", 13.0, theme::red()).clicked() {
                     import_now = true;
                 }
             });
             if !self.import_msg.is_empty() {
                 ui.horizontal(|ui| {
                     ui.add_space(16.0);
-                    ui.label(theme::tc(self.import_msg.clone(), 12.0, theme::MUTED));
+                    ui.label(theme::tc(self.import_msg.clone(), 12.0, theme::muted()));
                 });
             }
             ui.add_space(8.0);
         }
 
         ui.add_space(16.0);
-        if theme::link(ui, "periods", 17.0, theme::RED).clicked() {
+        if theme::link(ui, "periods", 17.0, theme::red()).clicked() {
             self.periods_open = !self.periods_open;
         }
         if self.periods_open {
@@ -2154,15 +2131,15 @@ impl App {
                 .striped(false)
                 .show(ui, |ui| {
                     for h in ["date", "range", "category", "min", "", ""] {
-                        ui.label(theme::i(h, 11.0).color(theme::MUTED));
+                        ui.label(theme::i(h, 11.0).color(theme::muted()));
                     }
                     ui.end_row();
                     for p in &self.periods {
                         let date = p.started_at.get(..10).unwrap_or(&p.started_at);
                         let start = p.started_at.get(11..16).unwrap_or("");
                         let end = p.ended_at.get(11..16).unwrap_or("");
-                        ui.label(theme::t(date, 13.0).color(theme::GOLD));
-                        ui.label(theme::t(format!("{start} ~ {end}"), 13.0).color(theme::GOLD));
+                        ui.label(theme::t(date, 13.0).color(theme::gold()));
+                        ui.label(theme::t(format!("{start} ~ {end}"), 13.0).color(theme::gold()));
                         ui.label(
                             theme::i(
                                 p.category_name
@@ -2170,20 +2147,20 @@ impl App {
                                     .unwrap_or_else(|| "Unallocated".into()),
                                 13.0,
                             )
-                            .color(theme::MUTED),
+                            .color(theme::muted()),
                         );
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            ui.label(theme::t(p.minutes.to_string(), 13.0).color(theme::BRIGHT));
+                            ui.label(theme::t(p.minutes.to_string(), 13.0).color(theme::bright()));
                         });
-                        if theme::link(ui, "edit", 11.0, theme::RED).clicked() {
+                        if theme::link(ui, "edit", 11.0, theme::red()).clicked() {
                             edit = Some(p.id);
                         }
                         let (rect, resp) = ui
                             .allocate_exact_size(egui::Vec2::new(12.0, 14.0), egui::Sense::click());
                         let color = if resp.hovered() {
-                            theme::RED_HOT
+                            theme::red_hot()
                         } else {
-                            theme::FAINT
+                            theme::faint()
                         };
                         theme::paint_x(ui.painter(), rect.center(), 7.0, color);
                         if resp.clicked() {
@@ -2345,9 +2322,9 @@ fn popup_close(ui: &mut Ui) -> bool {
     let (rect, response) =
         ui.allocate_exact_size(egui::Vec2::new(16.0, 16.0), egui::Sense::click());
     let color = if response.hovered() {
-        theme::RED_HOT
+        theme::red_hot()
     } else {
-        theme::MUTED
+        theme::muted()
     };
     theme::paint_x(ui.painter(), rect.center(), 8.0, color);
     if response.hovered() {
