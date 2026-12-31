@@ -1557,7 +1557,7 @@ impl App {
         }
     }
 
-    fn commit_log(&mut self) {
+    pub(crate) fn commit_log(&mut self) {
         let date = match NaiveDate::parse_from_str(self.log_date.trim(), "%Y-%m-%d") {
             Ok(d) => d,
             Err(_) => {

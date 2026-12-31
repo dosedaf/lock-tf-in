@@ -576,7 +576,7 @@ impl App {
         })
     }
 
-    fn perform_undo(&mut self) {
+    pub(crate) fn perform_undo(&mut self) {
         let Some(action) = self.last_undo.take() else {
             return;
         };
@@ -796,7 +796,7 @@ impl App {
         self.palette_open = false;
     }
 
-    fn palette_window(&mut self, ctx: &egui::Context) {
+    pub(crate) fn palette_window(&mut self, ctx: &egui::Context) {
         if !self.palette_open {
             return;
         }
@@ -1005,6 +1005,11 @@ impl App {
 
         self.frames += 1;
         self.update_title(ctx);
+        if self.skin == theme::SkinId::T3 {
+            self.draw_t3(ctx);
+            self.maybe_screenshot(ctx);
+            return;
+        }
         self.paint_background(ctx);
 
         egui::TopBottomPanel::top("chrome")
@@ -1369,7 +1374,7 @@ impl App {
         ctx.request_repaint();
     }
 
-    fn set_view(&mut self, view: View) {
+    pub(crate) fn set_view(&mut self, view: View) {
         self.view = view;
         self.task_menu = None;
         self.tracker_menu = None;
@@ -2111,7 +2116,7 @@ impl App {
         });
     }
 
-    fn dialog_window(&mut self, ctx: &egui::Context) {
+    pub(crate) fn dialog_window(&mut self, ctx: &egui::Context) {
         let Some(mut dialog) = self.dialog.take() else {
             return;
         };

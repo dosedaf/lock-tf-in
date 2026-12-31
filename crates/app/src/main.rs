@@ -1,4 +1,5 @@
 mod app;
+mod t3;
 mod theme;
 mod views;
 
