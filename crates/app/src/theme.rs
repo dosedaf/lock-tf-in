@@ -160,56 +160,56 @@ const CLASSIC_PALETTE: Palette = Palette {
     shadow: rgba(0, 0, 0, 128),
 };
 
-// t3 dark palette from issue #2.
+// t3 palette: Tonal 02 Mono (issue #3).
 const T3_PALETTE: Palette = Palette {
     gold: rgb(0xf1, 0xf3, 0xf7),
     bright: rgb(0xf1, 0xf3, 0xf7),
     muted: rgb(0x9b, 0x9b, 0xa4),
     dim: rgb(0x9b, 0x9b, 0xa4),
     faint: rgb(0x80, 0x80, 0x8b),
-    red: rgb(0x8a, 0x88, 0xff),
-    red_hot: rgb(0xa5, 0xa3, 0xff),
-    line_soft: rgba(255, 255, 255, 20),
-    field: rgb(0x11, 0x11, 0x12),
-    bevel_hi: rgba(255, 255, 255, 34),
+    red: rgb(0xe8, 0xe9, 0xed),
+    red_hot: rgb(0xff, 0xff, 0xff),
+    line_soft: rgba(255, 255, 255, 9),
+    field: rgb(0x05, 0x05, 0x06),
+    bevel_hi: rgba(255, 255, 255, 20),
     bevel_lo: rgb(0x00, 0x00, 0x00),
     hover_bg: rgba(255, 255, 255, 10),
-    active_bg: rgba(255, 255, 255, 20),
-    primary_btn: rgb(0x73, 0x70, 0xfa),
-    secondary_btn: rgba(255, 255, 255, 10),
-    selection_bg: rgba(115, 112, 250, 41),
+    active_bg: rgba(255, 255, 255, 18),
+    primary_btn: rgb(0xef, 0xf0, 0xf4),
+    secondary_btn: rgb(0x05, 0x05, 0x06),
+    selection_bg: rgba(255, 255, 255, 30),
     row_hover: rgba(255, 255, 255, 10),
-    row_drag: rgba(255, 255, 255, 20),
-    menu_hover: rgba(255, 255, 255, 20),
-    title_bar: rgb(0x0a, 0x0a, 0x0b),
-    panel_overlay: rgb(0x15, 0x15, 0x17),
-    panel_border: rgba(255, 255, 255, 34),
-    plate_bg: rgb(0x11, 0x11, 0x12),
-    plate_shadow: rgba(255, 255, 255, 20),
-    cell_future_bg: rgba(255, 255, 255, 5),
-    cell_future_stroke: rgba(255, 255, 255, 14),
-    cell_zero_bg: rgba(255, 255, 255, 9),
-    cell_stroke: rgba(255, 255, 255, 8),
+    row_drag: rgba(255, 255, 255, 18),
+    menu_hover: rgba(255, 255, 255, 18),
+    title_bar: rgb(0x00, 0x00, 0x00),
+    panel_overlay: rgb(0x08, 0x08, 0x0a),
+    panel_border: rgba(255, 255, 255, 18),
+    plate_bg: rgb(0x03, 0x03, 0x04),
+    plate_shadow: rgba(255, 255, 255, 18),
+    cell_future_bg: rgba(255, 255, 255, 6),
+    cell_future_stroke: rgba(255, 255, 255, 9),
+    cell_zero_bg: rgba(255, 255, 255, 12),
+    cell_stroke: rgba(255, 255, 255, 9),
     heat_levels: [
-        rgba(115, 112, 250, 46),
-        rgba(115, 112, 250, 92),
-        rgba(115, 112, 250, 158),
-        rgb(0x73, 0x70, 0xfa),
+        rgba(255, 255, 255, 13),
+        rgba(255, 255, 255, 36),
+        rgba(255, 255, 255, 71),
+        rgba(255, 255, 255, 128),
     ],
     bar_zero: rgba(255, 255, 255, 13),
     canvas: rgb(0x00, 0x00, 0x00),
-    sidebar: rgb(0x0a, 0x0a, 0x0b),
-    surface: rgb(0x11, 0x11, 0x12),
-    raised: rgb(0x19, 0x19, 0x1b),
-    overlay: rgb(0x15, 0x15, 0x17),
-    border: rgba(255, 255, 255, 20),
-    border_strong: rgba(255, 255, 255, 34),
-    input_border: rgba(255, 255, 255, 28),
+    sidebar: rgb(0x00, 0x00, 0x00),
+    surface: rgb(0x03, 0x03, 0x04),
+    raised: rgb(0x0a, 0x0a, 0x0b),
+    overlay: rgb(0x08, 0x08, 0x0a),
+    border: rgba(255, 255, 255, 13),
+    border_strong: rgba(255, 255, 255, 20),
+    input_border: rgba(255, 255, 255, 16),
     hover: rgba(255, 255, 255, 10),
-    selected: rgba(255, 255, 255, 20),
-    accent: rgb(0x73, 0x70, 0xfa),
-    accent_hover: rgb(0x8a, 0x88, 0xff),
-    accent_soft: rgba(115, 112, 250, 41),
+    selected: rgba(255, 255, 255, 18),
+    accent: rgb(0xe8, 0xe9, 0xed),
+    accent_hover: rgb(0xff, 0xff, 0xff),
+    accent_soft: rgba(255, 255, 255, 30),
     text: rgb(0xf1, 0xf3, 0xf7),
     text_muted: rgb(0x9b, 0x9b, 0xa4),
     text_faint: rgb(0x80, 0x80, 0x8b),
@@ -334,6 +334,14 @@ pub fn bar_zero() -> Color32 { skin().p.bar_zero }
 pub fn accent() -> Color32 { skin().p.accent }
 pub fn accent_hover() -> Color32 { skin().p.accent_hover }
 pub fn accent_soft() -> Color32 { skin().p.accent_soft }
+#[allow(dead_code)]
+pub fn on_accent() -> Color32 {
+    if is_t3() {
+        Color32::from_rgb(0x07, 0x07, 0x09)
+    } else {
+        Color32::WHITE
+    }
+}
 pub fn error() -> Color32 { skin().p.error }
 pub fn error_soft() -> Color32 { skin().p.error_soft }
 pub fn success() -> Color32 { skin().p.success }
@@ -515,32 +523,33 @@ pub fn apply_style(ctx: &egui::Context) {
         w.override_text_color = None;
         w.panel_fill = Color32::TRANSPARENT;
         w.window_fill = p.overlay;
-        w.extreme_bg_color = Color32::from_rgba_unmultiplied(255, 255, 255, 8);
+        w.extreme_bg_color = Color32::from_rgb(0x05, 0x05, 0x06);
         w.faint_bg_color = p.hover;
         w.code_bg_color = p.surface;
         w.selection.bg_fill = p.accent_soft;
         w.selection.stroke = Stroke::new(1.0_f32, p.accent);
-        w.window_stroke = Stroke::new(1.0_f32, p.border_strong);
+        w.window_stroke = Stroke::NONE;
+        w.window_fill = p.overlay;
         w.window_corner_radius = egui::CornerRadius::from(12u8);
         w.menu_corner_radius = egui::CornerRadius::from(10u8);
         w.widgets.noninteractive.bg_fill = Color32::TRANSPARENT;
-        w.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, p.border);
+        w.widgets.noninteractive.bg_stroke = Stroke::NONE;
         w.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, p.text);
-        w.widgets.inactive.bg_fill = Color32::from_rgba_unmultiplied(255, 255, 255, 8);
-        w.widgets.inactive.weak_bg_fill = Color32::from_rgba_unmultiplied(255, 255, 255, 8);
-        w.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, p.border);
+        w.widgets.inactive.bg_fill = Color32::from_rgb(0x05, 0x05, 0x06);
+        w.widgets.inactive.weak_bg_fill = Color32::from_rgb(0x05, 0x05, 0x06);
+        w.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, p.line_soft);
         w.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, p.text);
-        w.widgets.hovered.bg_fill = p.hover;
-        w.widgets.hovered.weak_bg_fill = p.hover;
-        w.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, p.input_border);
+        w.widgets.hovered.bg_fill = Color32::from_rgb(0x0e, 0x0e, 0x10);
+        w.widgets.hovered.weak_bg_fill = Color32::from_rgb(0x0e, 0x0e, 0x10);
+        w.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, p.line_soft);
         w.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, p.text);
-        w.widgets.active.bg_fill = p.selected;
-        w.widgets.active.weak_bg_fill = p.selected;
-        w.widgets.active.bg_stroke = Stroke::new(1.0_f32, p.accent);
+        w.widgets.active.bg_fill = Color32::from_rgb(0x14, 0x14, 0x16);
+        w.widgets.active.weak_bg_fill = Color32::from_rgb(0x14, 0x14, 0x16);
+        w.widgets.active.bg_stroke = Stroke::new(1.0_f32, p.line_soft);
         w.widgets.active.fg_stroke = Stroke::new(1.0_f32, p.text);
-        w.widgets.open.bg_fill = p.selected;
-        w.widgets.open.weak_bg_fill = p.selected;
-        w.widgets.open.bg_stroke = Stroke::new(1.0_f32, p.border_strong);
+        w.widgets.open.bg_fill = Color32::from_rgb(0x14, 0x14, 0x16);
+        w.widgets.open.weak_bg_fill = Color32::from_rgb(0x14, 0x14, 0x16);
+        w.widgets.open.bg_stroke = Stroke::new(1.0_f32, p.line_soft);
         w.widgets.open.fg_stroke = Stroke::new(1.0_f32, p.text);
         for wv in [
             &mut w.widgets.noninteractive,
@@ -1133,9 +1142,9 @@ pub fn textured_panel<R>(
     });
     let rect = inner.response.rect;
     if is_t3() {
-        let r = skin().radius_lg;
+        let r = 12.0;
         let mut shapes = Vec::new();
-        for (off, alpha) in [(16.0_f32, 28_u8), (8.0, 36), (3.0, 56)] {
+        for (off, alpha) in [(18.0_f32, 34_u8), (8.0, 46), (2.0, 70)] {
             shapes.push(egui::Shape::rect_filled(
                 rect.translate(Vec2::new(0.0, off)),
                 r,
@@ -1143,11 +1152,10 @@ pub fn textured_panel<R>(
             ));
         }
         shapes.push(egui::Shape::rect_filled(rect, r, overlay()));
-        shapes.push(egui::Shape::rect_stroke(
-            rect,
+        shapes.push(egui::Shape::rect_filled(
+            egui::Rect::from_min_size(rect.min, Vec2::new(rect.width(), 1.0)),
             r,
-            Stroke::new(1.0_f32, border_strong()),
-            egui::StrokeKind::Inside,
+            Color32::from_rgba_unmultiplied(255, 255, 255, 14),
         ));
         ui.painter().set(bg_idx, egui::Shape::Vec(shapes));
         return inner.inner;
