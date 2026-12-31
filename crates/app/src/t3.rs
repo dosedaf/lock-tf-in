@@ -446,6 +446,58 @@ pub fn page_header(
     );
 }
 
+/// A quiet text-only disclosure row, aligned with task text.
+pub fn quiet_row(ui: &mut Ui, label: &str) -> bool {
+    let width = ui.available_width();
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(width, 32.0), Sense::click());
+    let hover = resp.hovered();
+    let color = if hover {
+        theme::ink()
+    } else {
+        theme::text_muted()
+    };
+    let g = ui.painter().layout_no_wrap(
+        label.to_owned(),
+        FontId::new(12.0, theme::medium_family()),
+        color,
+    );
+    ui.painter().galley(
+        Pos2::new(rect.left() + 40.0, rect.center().y - g.size().y / 2.0),
+        g,
+        color,
+    );
+    if hover {
+        ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+    }
+    resp.clicked()
+}
+
+/// Quiet text-only row inside a tracker card (no chevron).
+pub fn quiet_in_card(ui: &mut Ui, label: &str, active: bool) -> bool {
+    let width = ui.available_width();
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(width, 30.0), Sense::click());
+    let hover = resp.hovered();
+    let color = if hover || active {
+        theme::ink()
+    } else {
+        theme::text_faint()
+    };
+    let g = ui.painter().layout_no_wrap(
+        label.to_owned(),
+        FontId::new(12.0, theme::medium_family()),
+        color,
+    );
+    ui.painter().galley(
+        Pos2::new(rect.left() + 40.0, rect.center().y - g.size().y / 2.0),
+        g,
+        color,
+    );
+    if hover {
+        ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+    }
+    resp.clicked()
+}
+
 /// 32px disclosure row inside a card.
 pub fn disclosure(ui: &mut Ui, label: &str, open: bool) -> bool {
     let width = ui.available_width();
@@ -628,6 +680,7 @@ impl App {
         }
         self.t3_task_menu_window(ctx);
         self.t3_tracker_menu_window(ctx);
+        self.t3_group_menu_window(ctx);
         if self.settings_open {
             self.settings_popup(ctx);
         }
@@ -817,7 +870,7 @@ impl App {
         } else {
             String::new()
         };
-        page_header(ui, "Tasks", &desc, |_ui| {});
+        page_header(ui, "Tasks", &desc, |_| {});
         ui.add_space(20.0);
 
         let open: Vec<Task> = self.tasks.iter().filter(|t| !t.is_done()).cloned().collect();
@@ -834,24 +887,21 @@ impl App {
         let mut drag_target: Option<i64> = None;
 
         card(ui, |ui| {
-            // add row
-            let (row_rect, _) = ui.allocate_exact_size(
-                Vec2::new(ui.available_width(), 36.0),
-                Sense::hover(),
-            );
-            let mut add_circle = row_rect;
-            add_circle.set_right(add_circle.left() + 16.0 + 16.0);
-            let _ = add_circle;
+            // quiet add row
+            let width = ui.available_width();
+            let (row_rect, _) = ui.allocate_exact_size(Vec2::new(width, 40.0), Sense::hover());
             icon_at(
                 ui.painter(),
                 "plus",
-                Pos2::new(row_rect.left() + 24.0, row_rect.center().y),
-                14.0,
+                Pos2::new(row_rect.left() + 22.0, row_rect.center().y),
+                13.0,
                 theme::text_faint(),
             );
+            let has_text = !self.add_text.trim().is_empty();
+            let right_reserve = if has_text { 64.0 } else { 14.0 };
             let edit_rect = Rect::from_min_max(
-                Pos2::new(row_rect.left() + 44.0, row_rect.top()),
-                Pos2::new(row_rect.right() - 70.0, row_rect.bottom()),
+                Pos2::new(row_rect.left() + 40.0, row_rect.top()),
+                Pos2::new(row_rect.right() - right_reserve, row_rect.bottom()),
             );
             let mut child = ui.new_child(
                 egui::UiBuilder::new()
@@ -860,8 +910,8 @@ impl App {
             );
             let edit = child.add(
                 egui::TextEdit::singleline(&mut self.add_text)
-                    .hint_text("new task... (Enter)")
-                    .desired_width((edit_rect.width() - 8.0).max(40.0))
+                    .hint_text("new task...")
+                    .desired_width((edit_rect.width() - 6.0).max(40.0))
                     .frame(false)
                     .font(theme::regular_font(13.0)),
             );
@@ -871,32 +921,35 @@ impl App {
             if edit.has_focus() && child.input(|i| i.key_pressed(egui::Key::Escape)) {
                 self.add_text.clear();
             }
-            let btn_rect = Rect::from_min_max(
-                Pos2::new(row_rect.right() - 58.0, row_rect.center().y - 13.0),
-                Pos2::new(row_rect.right() - 8.0, row_rect.center().y + 13.0),
-            );
-            let mut child = ui.new_child(
-                egui::UiBuilder::new()
-                    .max_rect(btn_rect)
-                    .layout(Layout::left_to_right(Align::Center)),
-            );
-            if btn_sm(&mut child, "Add", BtnKind::Primary) {
-                commit_add = true;
+            if has_text {
+                let btn_rect = Rect::from_min_max(
+                    Pos2::new(row_rect.right() - 58.0, row_rect.center().y - 13.0),
+                    Pos2::new(row_rect.right() - 8.0, row_rect.center().y + 13.0),
+                );
+                let mut child = ui.new_child(
+                    egui::UiBuilder::new()
+                        .max_rect(btn_rect)
+                        .layout(Layout::left_to_right(Align::Center)),
+                );
+                if btn_sm(&mut child, "Add", BtnKind::Primary) {
+                    commit_add = true;
+                }
             }
-            ui.painter().line_segment(
-                [
-                    Pos2::new(row_rect.left(), row_rect.bottom() - 0.5),
-                    Pos2::new(row_rect.right(), row_rect.bottom() - 0.5),
-                ],
-                Stroke::new(1.0_f32, theme::border()),
-            );
+            if !self.tasks.is_empty() {
+                ui.painter().line_segment(
+                    [
+                        Pos2::new(row_rect.left(), row_rect.bottom() - 0.5),
+                        Pos2::new(row_rect.right(), row_rect.bottom() - 0.5),
+                    ],
+                    Stroke::new(1.0_f32, theme::border()),
+                );
+            }
 
             let cap = if self.tasks_expanded {
                 open.len()
             } else {
                 open.len().min(4)
             };
-            // open task rows (editor is drawn right after its row)
             let mut commit_edit = false;
             for task in open.iter().take(cap) {
                 let editing = self.edit_id == Some(task.id);
@@ -918,16 +971,16 @@ impl App {
             }
             if open.len() > 4 {
                 let label = if self.tasks_expanded {
-                    "Show fewer tasks".to_string()
+                    "Show fewer".to_string()
                 } else {
-                    format!("Show more ({} hidden)", open.len() - 4)
+                    format!("Show {} more", open.len() - 4)
                 };
-                if disclosure(ui, &label, self.tasks_expanded) {
+                if quiet_row(ui, &label) {
                     toggle_more = true;
                 }
             }
             if !done_tasks.is_empty() {
-                if disclosure(ui, &format!("Done ({})", done_tasks.len()), !self.done_collapsed) {
+                if quiet_row(ui, &format!("Done ({})", done_tasks.len())) {
                     toggle_done = true;
                 }
                 if !self.done_collapsed {
@@ -955,16 +1008,19 @@ impl App {
                 save_edit = self.edit_id;
             }
             if self.tasks.is_empty() {
-                let (rect, _) =
-                    ui.allocate_exact_size(Vec2::new(ui.available_width(), 52.0), Sense::hover());
+                let (rect, _) = ui.allocate_exact_size(
+                    Vec2::new(ui.available_width(), 44.0),
+                    Sense::hover(),
+                );
                 ui.painter().text(
-                    Pos2::new(rect.left() + 16.0, rect.center().y),
+                    Pos2::new(rect.left() + 40.0, rect.center().y),
                     Align2::LEFT_CENTER,
                     "no tasks yet",
                     FontId::new(13.0, theme::regular_family()),
                     theme::text_faint(),
                 );
             }
+            ui.add_space(4.0);
         });
 
         ui.add_space(8.0);
@@ -1125,11 +1181,9 @@ impl App {
         let h = theme::skin().row_h;
         let (row, response) = ui.allocate_exact_size(Vec2::new(width, h), Sense::click_and_drag());
         let hovered = response.hovered() || response.contains_pointer();
-        let t = ui.ctx().animate_bool_with_time(
-            response.id.with("hov"),
-            hovered || editing,
-            0.12,
-        );
+        let t = ui
+            .ctx()
+            .animate_bool_with_time(response.id.with("hov"), hovered || editing, 0.12);
         if t > 0.0 {
             let target = if editing {
                 theme::selected()
@@ -1149,31 +1203,40 @@ impl App {
             let pos = ui.ctx().pointer_latest_pos().unwrap_or(row.center());
             *menu = Some((task.id, pos));
         }
-        // state glyph
-        let center = Pos2::new(row.left() + 24.0, row.center().y);
+
+        // state circle
+        let center = Pos2::new(row.left() + 22.0, row.center().y);
         let glyph_rect = Rect::from_center_size(center, Vec2::splat(26.0));
         let glyph = ui.interact(glyph_rect, ui.id().with(("t3-glyph", task.id)), Sense::click());
         let g_hover = glyph.hovered();
         match task.state.as_str() {
             "doing" => {
-                let r = 7.5;
-                ui.painter().circle_stroke(
-                    center,
-                    r,
-                    Stroke::new(1.5_f32, theme::accent()),
-                );
                 ui.painter()
-                    .circle_filled(center, 3.5, if g_hover { theme::accent_hover() } else { theme::accent() });
+                    .circle_stroke(center, 6.5, Stroke::new(1.5_f32, theme::accent()));
+                ui.painter().circle_filled(
+                    center,
+                    3.2,
+                    if g_hover {
+                        theme::accent_hover()
+                    } else {
+                        theme::accent()
+                    },
+                );
             }
             "done" => {
-                ui.painter()
-                    .circle_filled(center, 8.0, theme::success());
-                icon_at(ui.painter(), "check", center, 11.0, Color32::from_rgb(0x0e, 0x0e, 0x10));
+                ui.painter().circle_filled(center, 7.5, theme::success());
+                icon_at(
+                    ui.painter(),
+                    "check",
+                    center,
+                    10.0,
+                    Color32::from_rgb(0x0e, 0x0e, 0x10),
+                );
             }
             _ => {
                 ui.painter().circle_stroke(
                     center,
-                    7.5,
+                    6.5,
                     Stroke::new(
                         1.5_f32,
                         if g_hover {
@@ -1198,7 +1261,7 @@ impl App {
         }
 
         // text
-        let text_left = row.left() + 44.0;
+        let text_left = row.left() + 40.0;
         let (text_color, family) = if is_done {
             (theme::text_faint(), theme::regular_family())
         } else if task.state == "doing" {
@@ -1215,9 +1278,10 @@ impl App {
             Pos2::new(text_left, row.center().y - galley.size().y / 2.0),
             galley.size(),
         );
+        let clip_right = row.right() - 44.0;
         let clip_rect = Rect::from_min_max(
-            Pos2::new(row.left() + 44.0, row.top()),
-            Pos2::new(row.right() - 100.0, row.bottom()),
+            Pos2::new(text_left, row.top()),
+            Pos2::new(clip_right.max(text_left + 10.0), row.bottom()),
         );
         let clipped = ui.painter().with_clip_rect(clip_rect);
         clipped.galley(text_rect.min, galley.clone(), text_color);
@@ -1228,69 +1292,39 @@ impl App {
                 Stroke::new(1.0_f32, theme::text_faint()),
             );
         }
-        if !task.details.is_empty() {
-            icon_at(
-                &clipped,
-                "pencil",
-                Pos2::new(text_rect.right() + 14.0, row.center().y),
-                13.0,
-                theme::text_faint(),
-            );
+
+        // delete x on hover only
+        let del_rect = Rect::from_center_size(
+            Pos2::new(row.right() - 16.0 - 13.0, row.center().y),
+            Vec2::splat(26.0),
+        );
+        let del_resp = ui.interact(
+            del_rect,
+            ui.id().with(("t3-del", task.id)),
+            Sense::click(),
+        );
+        let show_del = (hovered || del_resp.hovered()) && !editing;
+        if show_del {
+            if del_resp.hovered() {
+                ui.painter()
+                    .rect_filled(del_rect, theme::skin().radius_sm, theme::error_soft());
+            }
+            let color = if del_resp.hovered() {
+                theme::error()
+            } else {
+                theme::text_faint()
+            };
+            icon_at(ui.painter(), "x", del_rect.center(), 13.0, color);
         }
-        // actions on hover: edit, kebab, x  (right aligned)
-        let actions_visible = hovered && !editing;
-        let mut ax = row.right() - 16.0 - 13.0;
-        let x_rect = Rect::from_center_size(Pos2::new(ax, row.center().y), Vec2::splat(26.0));
-        ax -= 28.0;
-        let k_rect = Rect::from_center_size(Pos2::new(ax, row.center().y), Vec2::splat(26.0));
-        ax -= 28.0;
-        let e_rect = Rect::from_center_size(Pos2::new(ax, row.center().y), Vec2::splat(26.0));
-        let x_resp = ui.interact(x_rect, ui.id().with(("t3-del", task.id)), Sense::click());
-        let k_resp = ui.interact(k_rect, ui.id().with(("t3-kebab", task.id)), Sense::click());
-        let e_resp = ui.interact(e_rect, ui.id().with(("t3-edit", task.id)), Sense::click());
-        if actions_visible || x_resp.hovered() || k_resp.hovered() || e_resp.hovered() {
-            for (r, resp, name, danger) in [
-                (x_rect, &x_resp, "x", true),
-                (k_rect, &k_resp, "kebab", false),
-                (e_rect, &e_resp, "pencil", false),
-            ] {
-                if resp.hovered() {
-                    ui.painter().rect_filled(
-                        r,
-                        theme::skin().radius_sm,
-                        if danger {
-                            theme::error_soft()
-                        } else {
-                            theme::selected()
-                        },
-                    );
-                }
-                let color = if resp.hovered() {
-                    if danger {
-                        theme::error()
-                    } else {
-                        theme::ink()
-                    }
-                } else {
-                    theme::text_faint()
-                };
-                let sz = if name == "kebab" { 14.0 } else { 13.0 };
-                icon_at(ui.painter(), name, r.center(), sz, color);
-            }
+        if del_resp.clicked() && show_del {
+            *delete = Some(task.id);
         }
-        if actions_visible {
-            if x_resp.clicked() {
-                *delete = Some(task.id);
-            }
-            if k_resp.clicked() {
-                *menu = Some((task.id, Pos2::new(k_rect.left(), k_rect.bottom() + 4.0)));
-            }
-            if e_resp.clicked() {
-                *edit = Some(task.id);
-            }
+        if del_resp.hovered() && show_del {
+            ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
         }
+
         let mut hit_rect = text_rect;
-        hit_rect.set_right(hit_rect.right().min(row.right() - 100.0));
+        hit_rect.set_right(hit_rect.right().min(clip_right));
         let text_resp = ui.interact(
             hit_rect,
             ui.id().with(("t3-text", task.id)),
@@ -1305,6 +1339,7 @@ impl App {
         if text_resp.hovered() || glyph.hovered() {
             ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
         }
+        let _ = drag_target;
         hovered
     }
 
@@ -1315,9 +1350,14 @@ impl App {
         let width = ui.available_width();
         egui::Frame::new()
             .fill(theme::raised())
-            .inner_margin(egui::Margin::symmetric(16, 12))
+            .inner_margin(egui::Margin {
+                left: 40,
+                right: 16,
+                top: 8,
+                bottom: 12,
+            })
             .show(ui, |ui| {
-                ui.set_width(width);
+                ui.set_width(width - 56.0);
                 ui.spacing_mut().item_spacing = Vec2::new(8.0, 6.0);
                 ui.label(theme::t("text", 11.0).color(theme::text_muted()));
                 t3_text_input(ui, 0.0, &mut self.edit_text, None, "");
@@ -2110,14 +2150,31 @@ impl App {
         ui.add_space(8.0);
         card(ui, |ui| {
             let width = ui.available_width();
-            let (hrect, _hresp) = ui.allocate_exact_size(Vec2::new(width, 44.0), Sense::hover());
+            let (hrect, hresp) =
+                ui.allocate_exact_size(Vec2::new(width, 40.0), Sense::click_and_drag());
+            let header_hover = hresp.hovered() || hresp.contains_pointer();
+            let ht = ui
+                .ctx()
+                .animate_bool_with_time(hresp.id.with("hov"), header_hover, 0.12);
+            if ht > 0.0 {
+                ui.painter().rect_filled(
+                    hrect,
+                    0.0,
+                    Color32::TRANSPARENT.lerp_to_gamma(theme::hover_fill(), ht),
+                );
+            }
+            if hresp.drag_started() {
+                self.drag_group = Some(group.id);
+            }
+            if self.drag_group.is_some() && header_hover {
+                self.drag_group_target = Some(group.id);
+            }
             let dragging = self.drag_group == Some(group.id);
             let drop_target = self.drag_group_target == Some(group.id)
                 && self.drag_group.is_some()
                 && self.drag_group != Some(group.id);
             if dragging || drop_target {
-                ui.painter()
-                    .rect_filled(hrect, 0.0, theme::row_drag());
+                ui.painter().rect_filled(hrect, 0.0, theme::row_drag());
             }
             if drop_target {
                 ui.painter().line_segment(
@@ -2125,60 +2182,66 @@ impl App {
                     Stroke::new(2.0_f32, theme::accent()),
                 );
             }
-            ui.painter().line_segment(
-                [hrect.left_bottom(), hrect.right_bottom()],
-                Stroke::new(1.0_f32, theme::border()),
-            );
 
-            let grip_rect = Rect::from_center_size(
-                Pos2::new(hrect.left() + 22.0, hrect.center().y),
-                Vec2::new(24.0, 30.0),
-            );
-            let grip = ui.interact(
-                grip_rect,
-                ui.id().with(("t3-grip", group.id)),
-                Sense::click_and_drag(),
-            );
-            if grip.drag_started() {
-                self.drag_group = Some(group.id);
-            }
-            if self.drag_group.is_some() && grip.hovered() {
-                self.drag_group_target = Some(group.id);
-            }
-            icon_at(ui.painter(), "grip", grip_rect.center(), 14.0, theme::text_faint());
-            if grip.hovered() {
-                ui.ctx().set_cursor_icon(CursorIcon::Grab);
+            // thin overall progress line at the bottom edge of the header
+            if group.count > 0 {
+                let pct = (group.done as f32 / group.count as f32).clamp(0.0, 1.0);
+                let track = Rect::from_min_max(
+                    Pos2::new(hrect.left(), hrect.bottom() - 2.0),
+                    Pos2::new(hrect.right(), hrect.bottom()),
+                );
+                ui.painter().rect_filled(track, 0.0, theme::selected());
+                if pct > 0.0 {
+                    let fill = Rect::from_min_size(
+                        track.min,
+                        Vec2::new(track.width() * pct, 2.0),
+                    );
+                    ui.painter().rect_filled(
+                        fill,
+                        0.0,
+                        if group.done >= group.count {
+                            theme::success()
+                        } else {
+                            theme::accent()
+                        },
+                    );
+                }
+            } else {
+                ui.painter().line_segment(
+                    [hrect.left_bottom(), hrect.right_bottom()],
+                    Stroke::new(1.0_f32, theme::border()),
+                );
             }
 
             let collapsed = !self.group_expanded.contains(&group.id);
-            let caret_rect = Rect::from_center_size(
-                Pos2::new(hrect.left() + 44.0, hrect.center().y),
-                Vec2::splat(26.0),
-            );
-            let caret = ui.interact(
-                caret_rect,
-                ui.id().with(("t3-gcaret", group.id)),
-                Sense::click(),
-            );
-            if caret.hovered() {
-                ui.painter().rect_filled(
-                    caret_rect,
-                    theme::skin().radius_sm,
-                    theme::selected(),
-                );
-            }
             icon_at(
                 ui.painter(),
                 if collapsed { "chev-right" } else { "chev-down" },
-                caret_rect.center(),
+                Pos2::new(hrect.left() + 22.0, hrect.center().y),
                 14.0,
-                if caret.hovered() {
+                if header_hover {
                     theme::ink()
                 } else {
                     theme::text_muted()
                 },
             );
-            if caret.clicked() {
+            let name_color = if collapsed && !header_hover {
+                theme::text_muted()
+            } else {
+                theme::ink()
+            };
+            let ng = ui.painter().layout_no_wrap(
+                group.name.clone(),
+                FontId::new(13.0, theme::medium_family()),
+                name_color,
+            );
+            ui.painter().galley(
+                Pos2::new(hrect.left() + 40.0, hrect.center().y - ng.size().y / 2.0),
+                ng,
+                name_color,
+            );
+
+            if hresp.clicked() {
                 if collapsed {
                     self.group_expanded.insert(group.id);
                 } else {
@@ -2186,89 +2249,21 @@ impl App {
                 }
                 self.save_tracker_collapse();
             }
-            if caret.hovered() {
-                ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+            if hresp.secondary_clicked() {
+                let pos = ui
+                    .ctx()
+                    .pointer_latest_pos()
+                    .unwrap_or(hrect.center());
+                self.t3_group_menu =
+                    Some((group.id, self.clamp_menu_pos(ui.ctx(), pos, 200.0, 160.0)));
             }
-
-            let ng = ui.painter().layout_no_wrap(
-                group.name.clone(),
-                FontId::new(13.0, theme::bold_family()),
-                theme::ink(),
-            );
-            let name_rect = Rect::from_min_size(
-                Pos2::new(hrect.left() + 64.0, hrect.center().y - ng.size().y / 2.0),
-                ng.size(),
-            );
-            ui.painter().galley(name_rect.min, ng, theme::ink());
-            let name_resp = ui.interact(
-                name_rect,
-                ui.id().with(("t3-gname", group.id)),
-                Sense::click_and_drag(),
-            );
-            if name_resp.drag_started() {
-                self.drag_group = Some(group.id);
-            }
-            if self.drag_group.is_some() && name_resp.hovered() {
-                self.drag_group_target = Some(group.id);
-            }
-            if name_resp.clicked() {
-                self.open_prompt(
-                    DialogKind::RenameGroup(group.id),
-                    "rename group",
-                    "name",
-                    &group.name,
-                );
-            }
-            if name_resp.hovered() {
-                ui.ctx().set_cursor_icon(CursorIcon::Text);
-            }
-            let pct = group
+            let pct_label = group
                 .pct
                 .map(|p| format!("{p}%"))
                 .unwrap_or_else(|| "–".into());
-            let meta = format!("{pct} · {}/{} done", group.done, group.count);
-            let mg = ui.painter().layout_no_wrap(
-                meta,
-                FontId::new(12.0, theme::regular_family()),
-                theme::text_muted(),
-            );
-            ui.painter().galley(
-                Pos2::new(name_rect.right() + 10.0, hrect.center().y - mg.size().y / 2.0),
-                mg,
-                theme::text_muted(),
-            );
-
-            let del_rect = Rect::from_center_size(
-                Pos2::new(hrect.right() - 24.0, hrect.center().y),
-                Vec2::splat(26.0),
-            );
-            let ren_rect = del_rect.translate(Vec2::new(-28.0, 0.0));
-            let add_rect = ren_rect.translate(Vec2::new(-28.0, 0.0));
-            if icon_btn_rect(ui, add_rect, "plus", false, "Add subject") {
-                self.add_subject_group = Some(group.id);
-                self.add_subject_focus = true;
-                self.add_subject_text.clear();
-            }
-            if icon_btn_rect(ui, ren_rect, "pencil", false, "Rename group") {
-                self.open_prompt(
-                    DialogKind::RenameGroup(group.id),
-                    "rename group",
-                    "name",
-                    &group.name,
-                );
-            }
-            if icon_btn_rect(ui, del_rect, "x", true, "Delete group") {
-                self.open_prompt(
-                    DialogKind::ConfirmDeleteGroup(group.id),
-                    "delete group",
-                    &format!(
-                        "delete \"{}\" and its {} subject{}?",
-                        group.name,
-                        group.subjects.len(),
-                        if group.subjects.len() == 1 { "" } else { "s" }
-                    ),
-                    "",
-                );
+            hresp.on_hover_text(format!("{pct_label} · {}/{} done", group.done, group.count));
+            if header_hover {
+                ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
             }
 
             if collapsed {
@@ -2302,7 +2297,11 @@ impl App {
                 self.t3_subject_row(ui, group.id, s);
             }
             if !hold.is_empty() {
-                if disclosure(ui, &format!("on hold ({})", hold.len()), !self.hold_collapsed) {
+                if quiet_in_card(
+                    ui,
+                    &format!("On hold ({})", hold.len()),
+                    !self.hold_collapsed,
+                ) {
                     self.hold_collapsed = !self.hold_collapsed;
                     self.save_tracker_collapse();
                 }
@@ -2313,7 +2312,11 @@ impl App {
                 }
             }
             if !done.is_empty() {
-                if disclosure(ui, &format!("done ({})", done.len()), !self.done_collapsed_trk) {
+                if quiet_in_card(
+                    ui,
+                    &format!("Done ({})", done.len()),
+                    !self.done_collapsed_trk,
+                ) {
                     self.done_collapsed_trk = !self.done_collapsed_trk;
                     self.save_tracker_collapse();
                 }
@@ -2324,7 +2327,11 @@ impl App {
                 }
             }
             if !dropped.is_empty() {
-                if disclosure(ui, &format!("dropped ({})", dropped.len()), !self.drop_collapsed) {
+                if quiet_in_card(
+                    ui,
+                    &format!("Dropped ({})", dropped.len()),
+                    !self.drop_collapsed,
+                ) {
                     self.drop_collapsed = !self.drop_collapsed;
                     self.save_tracker_collapse();
                 }
@@ -2337,18 +2344,17 @@ impl App {
             // add subject row
             if self.add_subject_group == Some(group.id) {
                 let width = ui.available_width();
-                let (row, _) =
-                    ui.allocate_exact_size(Vec2::new(width, 36.0), Sense::hover());
+                let (row, _) = ui.allocate_exact_size(Vec2::new(width, 36.0), Sense::hover());
                 icon_at(
                     ui.painter(),
                     "plus",
-                    Pos2::new(row.left() + 24.0, row.center().y),
+                    Pos2::new(row.left() + 22.0, row.center().y),
                     13.0,
                     theme::text_faint(),
                 );
                 let edit_rect = Rect::from_min_max(
-                    Pos2::new(row.left() + 44.0, row.top()),
-                    Pos2::new(row.right() - 70.0, row.bottom()),
+                    Pos2::new(row.left() + 40.0, row.top()),
+                    Pos2::new(row.right() - 62.0, row.bottom()),
                 );
                 let mut child = ui.new_child(
                     egui::UiBuilder::new()
@@ -2374,7 +2380,7 @@ impl App {
                     self.add_subject_text.clear();
                 }
                 let btn_rect = Rect::from_min_max(
-                    Pos2::new(row.right() - 58.0, row.center().y - 13.0),
+                    Pos2::new(row.right() - 56.0, row.center().y - 13.0),
                     Pos2::new(row.right() - 8.0, row.center().y + 13.0),
                 );
                 let mut child = ui.new_child(
@@ -2385,40 +2391,10 @@ impl App {
                 if btn_sm(&mut child, "Add", BtnKind::Primary) {
                     self.t3_commit_add_subject(group.id);
                 }
-            } else {
-                let width = ui.available_width();
-                let (row, resp) =
-                    ui.allocate_exact_size(Vec2::new(width, 34.0), Sense::click());
-                if resp.hovered() {
-                    ui.painter().rect_filled(row, 0.0, theme::hover_fill());
-                }
-                let color = if resp.hovered() {
-                    theme::ink()
-                } else {
-                    theme::text_muted()
-                };
-                icon_at(
-                    ui.painter(),
-                    "plus",
-                    Pos2::new(row.left() + 24.0, row.center().y),
-                    13.0,
-                    color,
-                );
-                ui.painter().text(
-                    Pos2::new(row.left() + 40.0, row.center().y),
-                    Align2::LEFT_CENTER,
-                    "Add subject",
-                    FontId::new(12.0, theme::medium_family()),
-                    color,
-                );
-                if resp.clicked() {
-                    self.add_subject_group = Some(group.id);
-                    self.add_subject_focus = true;
-                    self.add_subject_text.clear();
-                }
-                if resp.hovered() {
-                    ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
-                }
+            } else if quiet_in_card(ui, "Add subject", false) {
+                self.add_subject_group = Some(group.id);
+                self.add_subject_focus = true;
+                self.add_subject_text.clear();
             }
             ui.add_space(6.0);
         });
@@ -2483,44 +2459,64 @@ impl App {
         if response.secondary_clicked() {
             let pos = ui.ctx().pointer_latest_pos().unwrap_or(row.center());
             self.tracker_menu =
-                Some((subject.id, self.clamp_menu_pos(ui.ctx(), pos, 180.0, 200.0)));
+                Some((subject.id, self.clamp_menu_pos(ui.ctx(), pos, 180.0, 260.0)));
         }
 
-        // status chip (click cycles state)
-        let (label, color, soft) = match subject.state.as_str() {
-            "doing" => ("in progress", theme::accent_hover(), theme::accent_soft()),
-            "done" => ("finished", theme::success(), theme::success_soft()),
-            "paused" => ("on hold", theme::warning(), theme::warning_soft()),
-            "dropped" => ("dropped", theme::error(), theme::error_soft()),
-            _ => ("not started", theme::text_faint(), theme::hover_fill()),
-        };
-        let cg = ui.painter().layout_no_wrap(
-            label.to_owned(),
-            FontId::new(11.0, theme::medium_family()),
-            color,
-        );
-        let chip_w = cg.size().x + 20.0;
-        let chip_rect = Rect::from_min_size(
-            Pos2::new(row.left() + 16.0, row.center().y - 10.0),
-            Vec2::new(chip_w, 20.0),
-        );
-        let chip_resp = ui.interact(
-            chip_rect,
-            ui.id().with(("t3-chip", subject.id)),
+        // state dot (click cycles state)
+        let dot_center = Pos2::new(row.left() + 22.0, row.center().y);
+        let dot_rect = Rect::from_center_size(dot_center, Vec2::splat(24.0));
+        let dot = ui.interact(
+            dot_rect,
+            ui.id().with(("t3-sglyph", subject.id)),
             Sense::click(),
         );
-        ui.painter().rect_filled(chip_rect, 10.0, soft);
-        ui.painter().circle_filled(
-            Pos2::new(chip_rect.left() + 9.0, chip_rect.center().y),
-            2.5,
-            color,
-        );
-        ui.painter().galley(
-            Pos2::new(chip_rect.left() + 15.0, chip_rect.center().y - cg.size().y / 2.0),
-            cg,
-            color,
-        );
-        if chip_resp.clicked() {
+        let dh = dot.hovered();
+        match subject.state.as_str() {
+            "doing" => {
+                ui.painter().circle_filled(
+                    dot_center,
+                    4.0,
+                    if dh {
+                        theme::accent_hover()
+                    } else {
+                        theme::accent()
+                    },
+                );
+            }
+            "done" => {
+                ui.painter().circle_filled(dot_center, 4.5, theme::success());
+            }
+            "paused" => {
+                ui.painter()
+                    .circle_stroke(dot_center, 4.0, Stroke::new(1.5_f32, theme::warning()));
+            }
+            "dropped" => {
+                ui.painter()
+                    .circle_stroke(dot_center, 4.0, Stroke::new(1.5_f32, theme::error()));
+            }
+            _ => {
+                ui.painter().circle_stroke(
+                    dot_center,
+                    4.0,
+                    Stroke::new(
+                        1.5_f32,
+                        if dh {
+                            theme::text_muted()
+                        } else {
+                            theme::text_faint()
+                        },
+                    ),
+                );
+            }
+        }
+        let state_label = match subject.state.as_str() {
+            "doing" => "in progress",
+            "done" => "finished",
+            "paused" => "on hold",
+            "dropped" => "dropped",
+            _ => "not started",
+        };
+        if dot.clicked() {
             let next = match subject.state.as_str() {
                 "todo" => "doing",
                 "doing" => "done",
@@ -2535,12 +2531,14 @@ impl App {
                 self.reload_tracker();
             }
         }
-        if chip_resp.hovered() {
+        let dot = dot.on_hover_text(state_label);
+        if dh {
             ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
         }
+        let _ = dot;
 
         // name
-        let name_left = chip_rect.right() + 10.0;
+        let name_left = row.left() + 40.0;
         let (text_color, family) = match subject.state.as_str() {
             "doing" => (theme::ink(), theme::medium_family()),
             "paused" => (theme::text_muted(), theme::regular_family()),
@@ -2552,17 +2550,20 @@ impl App {
             FontId::new(13.0, family),
             text_color,
         );
-        let actions_n = if subject.url.is_empty() { 4 } else { 5 };
-        let actions_left = row.right() - 10.0 - actions_n as f32 * 28.0;
-        let max_name_w = (actions_left - name_left - 8.0).max(40.0);
+        let clip_right = row.right() - 110.0;
         let name_rect = Rect::from_min_size(
             Pos2::new(name_left, row.center().y - ng.size().y / 2.0),
-            Vec2::new(ng.size().x.min(max_name_w), ng.size().y),
+            Vec2::new(ng.size().x.min((clip_right - name_left).max(30.0)), ng.size().y),
         );
-        ui.painter().galley(name_rect.min, ng.clone(), text_color);
+        let clip_rect = Rect::from_min_max(
+            Pos2::new(name_left, row.top()),
+            Pos2::new(clip_right.max(name_left + 10.0), row.bottom()),
+        );
+        let clipped = ui.painter().with_clip_rect(clip_rect);
+        clipped.galley(name_rect.min, ng, text_color);
         if matches!(subject.state.as_str(), "done" | "dropped") {
             let mid = name_rect.center().y;
-            ui.painter().line_segment(
+            clipped.line_segment(
                 [Pos2::new(name_rect.left(), mid), Pos2::new(name_rect.right(), mid)],
                 Stroke::new(1.0_f32, text_color),
             );
@@ -2595,197 +2596,66 @@ impl App {
             ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
         }
 
-        // small indicators after the name
-        let mut tail = name_rect.right() + 8.0;
-        if !subject.url.is_empty() {
-            icon_at(
-                ui.painter(),
-                "link",
-                Pos2::new(tail + 6.0, row.center().y),
-                12.0,
-                theme::accent_hover(),
-            );
-            tail += 18.0;
-        }
-        if subject.stale && subject.state != "done" && subject.state != "dropped" {
-            let label = format!("! {}d", subject.days_idle.unwrap_or(0));
-            let bg = ui.painter().layout_no_wrap(
-                label,
-                FontId::new(11.0, theme::medium_family()),
-                theme::warning(),
-            );
-            if tail + bg.size().x < actions_left - 8.0 {
-                let badge = Rect::from_min_size(
-                    Pos2::new(tail, row.center().y - bg.size().y / 2.0),
-                    bg.size(),
-                );
-                let resp = ui.interact(
-                    badge,
-                    ui.id().with(("t3-stale", subject.id)),
-                    Sense::click(),
-                );
-                let c = if resp.hovered() {
-                    theme::error()
-                } else {
-                    theme::warning()
-                };
-                let g = ui.painter().layout_no_wrap(
-                    format!("! {}d", subject.days_idle.unwrap_or(0)),
-                    FontId::new(11.0, theme::medium_family()),
-                    c,
-                );
-                ui.painter().galley(badge.min, g, c);
-                if resp.clicked() {
-                    self.open_prompt(
-                        DialogKind::SnoozeDays(subject.id),
-                        "snooze",
-                        "snooze for how many days?",
-                        "7",
-                    );
-                }
-            }
-        } else if subject.snoozed && subject.state != "done" && subject.state != "dropped" {
-            let until = subject
-                .snooze_until
-                .as_deref()
-                .map(views::fmt_date)
-                .unwrap_or_default();
-            let txt = format!("zzz until {until}");
-            let g = ui.painter().layout_no_wrap(
-                txt.clone(),
-                FontId::new(11.0, theme::regular_family()),
-                theme::text_faint(),
-            );
-            if tail + g.size().x < actions_left - 8.0 {
-                ui.painter().galley(
-                    Pos2::new(tail, row.center().y - g.size().y / 2.0),
-                    g,
-                    theme::text_faint(),
-                );
-            }
-        }
-
-        // right side: progress or hover actions
-        let action_rects = |i: usize| -> Rect {
-            Rect::from_center_size(
-                Pos2::new(row.right() - 10.0 - 14.0 - 28.0 * i as f32, row.center().y),
+        // right side: progress when idle, kebab on hover
+        if hovered {
+            let keb_rect = Rect::from_center_size(
+                Pos2::new(row.right() - 16.0 - 13.0, row.center().y),
                 Vec2::splat(26.0),
-            )
-        };
-        let mut idx = 0usize;
-        let del_rect = action_rects(idx);
-        idx += 1;
-        let edit_rect = action_rects(idx);
-        idx += 1;
-        let keb_rect = action_rects(idx);
-        idx += 1;
-        let link_rect = action_rects(idx);
-        if !subject.url.is_empty() {
-            idx += 1;
-        }
-        let star_rect = action_rects(idx);
-        let _ = (&link_rect, &star_rect);
-
-        if icon_btn_rect_vis(ui, del_rect, "x", true, "Delete subject", hovered) {
-            self.open_prompt(
-                DialogKind::ConfirmDeleteSubject(subject.id),
-                "delete subject",
-                &format!(
-                    "delete \"{}\"? its progress log and focus-time link go too.",
-                    subject.name
-                ),
-                "",
             );
-        }
-        if icon_btn_rect_vis(ui, edit_rect, "pencil", false, "Edit subject", hovered) {
-            if self.tracker_editor == Some(subject.id) {
-                self.tracker_editor = None;
-            } else {
-                self.tracker_editor = Some(subject.id);
-                self.trk_name = subject.name.clone();
-                self.trk_url = subject.url.clone();
-                self.trk_notes = subject.notes.clone();
-                self.trk_set.clear();
+            if icon_btn_rect(ui, keb_rect, "kebab", false, "More") {
+                self.tracker_menu = Some((
+                    subject.id,
+                    self.clamp_menu_pos(
+                        ui.ctx(),
+                        Pos2::new(keb_rect.left(), keb_rect.bottom() + 4.0),
+                        180.0,
+                        260.0,
+                    ),
+                ));
             }
-        }
-        if icon_btn_rect_vis(ui, keb_rect, "kebab", false, "More", hovered) {
-            self.tracker_menu = Some((
-                subject.id,
-                self.clamp_menu_pos(
-                    ui.ctx(),
-                    Pos2::new(keb_rect.left(), keb_rect.bottom() + 4.0),
-                    180.0,
-                    200.0,
-                ),
-            ));
-        }
-        if !subject.url.is_empty()
-            && icon_btn_rect_vis(ui, link_rect, "link", false, "Open link", hovered)
-        {
-            if let Some(url) = normalize_url(&subject.url) {
-                ui.ctx().open_url(egui::OpenUrl::new_tab(url));
-            }
-        }
-        if icon_btn_rect_vis(
-            ui,
-            star_rect,
-            if subject.is_next { "star-fill" } else { "star" },
-            false,
-            "Next up",
-            hovered,
-        ) {
-            let _ = self.db.tracker_set_next(subject.id, !subject.is_next);
-            self.reload_tracker();
-        }
-        if !hovered {
-            let mut right = row.right() - 16.0;
-            let text;
-            let mut frac = None;
-            if let Some(total) = subject.unit_total {
-                if total > 0.0 {
-                    let pct = (subject.unit_done / total).clamp(0.0, 1.0) as f32;
-                    let done = subject.state == "done";
-                    let bar_w = 72.0;
-                    let bar = Rect::from_min_size(
-                        Pos2::new(right - 56.0 - 8.0 - bar_w, row.center().y - 2.0),
-                        Vec2::new(bar_w, 4.0),
-                    );
-                    ui.painter().rect_filled(
-                        bar,
-                        2.0,
-                        Color32::from_rgba_unmultiplied(255, 255, 255, 18),
-                    );
-                    let fill = Rect::from_min_size(
-                        bar.min,
-                        Vec2::new(bar_w * pct, 4.0),
-                    );
+        } else if let Some(total) = subject.unit_total {
+            if total > 0.0 {
+                let pct = (subject.unit_done / total).clamp(0.0, 1.0) as f32;
+                let bar_w = 64.0;
+                let bar = Rect::from_min_size(
+                    Pos2::new(row.right() - 16.0 - bar_w, row.center().y - 1.5),
+                    Vec2::new(bar_w, 3.0),
+                );
+                ui.painter().rect_filled(bar, 2.0, theme::selected());
+                if pct > 0.0 {
+                    let fill = Rect::from_min_size(bar.min, Vec2::new(bar_w * pct, 3.0));
                     ui.painter().rect_filled(
                         fill,
                         2.0,
-                        if done { theme::success() } else { theme::accent() },
+                        if subject.state == "done" {
+                            theme::success()
+                        } else {
+                            theme::accent()
+                        },
                     );
-                    text = format!("{:.0} / {:.0}", subject.unit_done, total);
-                    frac = Some(pct);
-                } else {
-                    text = format!("{:.0} {}", subject.unit_done, subject.unit_label);
                 }
-            } else {
-                text = format!("{:.0} {}", subject.unit_done, subject.unit_label);
+                ui.interact(
+                    bar.expand(5.0),
+                    ui.id().with(("t3-sbar", subject.id)),
+                    Sense::hover(),
+                )
+                .on_hover_text(format!(
+                    "{:.0} / {:.0} {}",
+                    subject.unit_done, total, subject.unit_label
+                ));
             }
-            let _ = frac;
-            if !text.trim().is_empty() {
-                let g = ui.painter().layout_no_wrap(
-                    text,
-                    FontId::new(12.0, theme::regular_family()),
-                    theme::text_muted(),
-                );
-                ui.painter().galley(
-                    Pos2::new(right - g.size().x, row.center().y - g.size().y / 2.0),
-                    g,
-                    theme::text_muted(),
-                );
-                let _ = &mut right;
-            }
+        } else if subject.unit_done > 0.0 || !subject.unit_label.trim().is_empty() {
+            let text = format!("{:.0} {}", subject.unit_done, subject.unit_label);
+            let g = ui.painter().layout_no_wrap(
+                text,
+                FontId::new(11.0, theme::regular_family()),
+                theme::text_faint(),
+            );
+            ui.painter().galley(
+                Pos2::new(row.right() - 16.0 - g.size().x, row.center().y - g.size().y / 2.0),
+                g,
+                theme::text_faint(),
+            );
         }
 
         if self.tracker_editor == Some(subject.id) {
@@ -2967,6 +2837,81 @@ impl App {
         }
     }
 
+    fn t3_group_menu_window(&mut self, ctx: &egui::Context) {
+        let Some((id, pos)) = self.t3_group_menu else {
+            return;
+        };
+        let group = self.tracker.as_ref().and_then(|t| {
+            t.groups
+                .iter()
+                .find(|g| g.id == id)
+                .cloned()
+        });
+        let Some(group) = group else {
+            self.t3_group_menu = None;
+            return;
+        };
+        let mut rename = false;
+        let mut add_subject = false;
+        let mut delete = false;
+        let mut close = false;
+        let area_rect = self.t3_menu_panel(ctx, "t3-group-menu", pos, |ui| {
+            ui.label(theme::t(group.name.clone(), 11.0).color(theme::text_faint()));
+            if t3_menu_item(ui, "rename group", false) {
+                rename = true;
+                close = true;
+            }
+            if t3_menu_item(ui, "add subject", false) {
+                add_subject = true;
+                close = true;
+            }
+            ui.add_space(2.0);
+            let w = ui.available_width();
+            let (r, _) = ui.allocate_exact_size(Vec2::new(w, 1.0), Sense::hover());
+            ui.painter().rect_filled(r, 0.0, theme::border());
+            ui.add_space(2.0);
+            if t3_menu_item(ui, "delete group", true) {
+                delete = true;
+                close = true;
+            }
+        });
+        if rename {
+            self.open_prompt(
+                DialogKind::RenameGroup(group.id),
+                "rename group",
+                "name",
+                &group.name,
+            );
+        }
+        if add_subject {
+            self.add_subject_group = Some(group.id);
+            self.add_subject_focus = true;
+            self.add_subject_text.clear();
+            self.group_expanded.insert(group.id);
+            self.save_tracker_collapse();
+        }
+        if delete {
+            self.open_prompt(
+                DialogKind::ConfirmDeleteGroup(group.id),
+                "delete group",
+                &format!(
+                    "delete \"{}\" and its {} subject{}?",
+                    group.name,
+                    group.subjects.len(),
+                    if group.subjects.len() == 1 { "" } else { "s" }
+                ),
+                "",
+            );
+        }
+        let menu_rect = area_rect.expand(8.0);
+        let pointer = ctx.input(|i| i.pointer.interact_pos());
+        let clicked_outside = ctx.input(|i| i.pointer.any_click())
+            && pointer.map(|p| !menu_rect.contains(p)).unwrap_or(false);
+        if close || clicked_outside {
+            self.t3_group_menu = None;
+        }
+    }
+
     fn t3_tracker_menu_window(&mut self, ctx: &egui::Context) {
         let Some((id, pos)) = self.tracker_menu else {
             return;
@@ -2983,6 +2928,9 @@ impl App {
             return;
         };
         let mut close = false;
+        let mut edit = false;
+        let mut open_link = false;
+        let mut toggle_next = false;
         let mut set_state: Option<&'static str> = None;
         let mut clear_snooze = false;
         let mut delete = false;
@@ -2993,6 +2941,39 @@ impl App {
                         .color(theme::text_faint()),
                 );
             }
+            if subject.stale {
+                ui.label(
+                    theme::t(format!("idle {} days", subject.days_idle.unwrap_or(0)), 11.0)
+                        .color(theme::warning()),
+                );
+            }
+            if let Some(until) = subject.snooze_until.as_deref() {
+                ui.label(
+                    theme::t(format!("snoozed until {}", views::fmt_date(until)), 11.0)
+                        .color(theme::text_faint()),
+                );
+            }
+            if t3_menu_item(ui, "edit", false) {
+                edit = true;
+                close = true;
+            }
+            if !subject.url.trim().is_empty() && t3_menu_item(ui, "open link", false) {
+                open_link = true;
+                close = true;
+            }
+            if t3_menu_item(
+                ui,
+                if subject.is_next { "clear next" } else { "set next" },
+                false,
+            ) {
+                toggle_next = true;
+                close = true;
+            }
+            ui.add_space(2.0);
+            let w = ui.available_width();
+            let (r, _) = ui.allocate_exact_size(Vec2::new(w, 1.0), Sense::hover());
+            ui.painter().rect_filled(r, 0.0, theme::border());
+            ui.add_space(2.0);
             if subject.state == "paused" {
                 if t3_menu_item(ui, "resume", false) {
                     set_state = Some("doing");
@@ -3019,11 +3000,32 @@ impl App {
                 clear_snooze = true;
                 close = true;
             }
+            ui.add_space(2.0);
+            let w = ui.available_width();
+            let (r, _) = ui.allocate_exact_size(Vec2::new(w, 1.0), Sense::hover());
+            ui.painter().rect_filled(r, 0.0, theme::border());
+            ui.add_space(2.0);
             if t3_menu_item(ui, "delete", true) {
                 delete = true;
                 close = true;
             }
         });
+        if edit {
+            self.tracker_editor = Some(id);
+            self.trk_name = subject.name.clone();
+            self.trk_url = subject.url.clone();
+            self.trk_notes = subject.notes.clone();
+            self.trk_set.clear();
+        }
+        if open_link {
+            if let Some(url) = normalize_url(&subject.url) {
+                ctx.open_url(egui::OpenUrl::new_tab(url));
+            }
+        }
+        if toggle_next {
+            let _ = self.db.tracker_set_next(id, !subject.is_next);
+            self.reload_tracker();
+        }
         if let Some(state) = set_state {
             let undo = self.subject_state_undo(&subject);
             if self.db.subject_state(id, state).is_ok() {
