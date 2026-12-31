@@ -1766,6 +1766,19 @@ impl App {
             ));
         }
         ui.label(theme::i("keeps the window above other apps", 11.0).color(theme::dim()));
+        let mut t3 = self.skin == theme::SkinId::T3;
+        let skin_box = ui.checkbox(&mut t3, "t3 interface");
+        if skin_box.changed() {
+            self.set_skin(
+                ui.ctx(),
+                if t3 {
+                    theme::SkinId::T3
+                } else {
+                    theme::SkinId::Classic
+                },
+            );
+        }
+        ui.label(theme::i("sidebar layout, Inter, flat dark surfaces", 11.0).color(theme::dim()));
 
         ui.add_space(24.0);
         ui.label(theme::b("zoom", 13.0).color(theme::gold()));

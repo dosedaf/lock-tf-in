@@ -60,6 +60,30 @@ pub struct Palette {
     pub cell_stroke: Color32,
     pub heat_levels: [Color32; 4],
     pub bar_zero: Color32,
+    // t3 tokens
+    pub canvas: Color32,
+    pub sidebar: Color32,
+    pub surface: Color32,
+    pub raised: Color32,
+    pub overlay: Color32,
+    pub border: Color32,
+    pub border_strong: Color32,
+    pub input_border: Color32,
+    pub hover: Color32,
+    pub selected: Color32,
+    pub accent: Color32,
+    pub accent_hover: Color32,
+    pub accent_soft: Color32,
+    pub text: Color32,
+    pub text_muted: Color32,
+    pub text_faint: Color32,
+    pub error: Color32,
+    pub error_soft: Color32,
+    pub success: Color32,
+    pub success_soft: Color32,
+    pub warning: Color32,
+    pub warning_soft: Color32,
+    pub shadow: Color32,
 }
 
 const fn rgb(r: u8, g: u8, b: u8) -> Color32 {
@@ -110,6 +134,91 @@ const CLASSIC_PALETTE: Palette = Palette {
         rgb(0xd8, 0xa2, 0x48),
     ],
     bar_zero: rgb(0x2a, 0x1a, 0x08),
+    canvas: rgb(0x0e, 0x0e, 0x10),
+    sidebar: rgb(0x14, 0x14, 0x16),
+    surface: rgb(0x17, 0x17, 0x1a),
+    raised: rgb(0x1f, 0x1f, 0x23),
+    overlay: rgb(0x26, 0x26, 0x2b),
+    border: rgba(255, 255, 255, 20),
+    border_strong: rgba(255, 255, 255, 36),
+    input_border: rgba(255, 255, 255, 28),
+    hover: rgba(255, 255, 255, 10),
+    selected: rgba(255, 255, 255, 20),
+    accent: rgb(0x73, 0x70, 0xfa),
+    accent_hover: rgb(0x8a, 0x88, 0xff),
+    accent_soft: rgba(115, 112, 250, 41),
+    text: rgb(0xf1, 0xf3, 0xf7),
+    text_muted: rgb(0x9b, 0x9b, 0xa4),
+    text_faint: rgb(0x6b, 0x6b, 0x74),
+    error: rgb(0xe5, 0x48, 0x4d),
+    error_soft: rgba(229, 72, 77, 31),
+    success: rgb(0x69, 0xd6, 0x9a),
+    success_soft: rgba(105, 214, 154, 31),
+    warning: rgb(0xee, 0xa5, 0x2b),
+    warning_soft: rgba(238, 165, 43, 31),
+    shadow: rgba(0, 0, 0, 128),
+};
+
+// t3 dark palette from issue #2.
+const T3_PALETTE: Palette = Palette {
+    gold: rgb(0xf1, 0xf3, 0xf7),
+    bright: rgb(0xf1, 0xf3, 0xf7),
+    muted: rgb(0x9b, 0x9b, 0xa4),
+    dim: rgb(0x9b, 0x9b, 0xa4),
+    faint: rgb(0x6b, 0x6b, 0x74),
+    red: rgb(0x8a, 0x88, 0xff),
+    red_hot: rgb(0xa5, 0xa3, 0xff),
+    line_soft: rgba(255, 255, 255, 20),
+    field: rgb(0x17, 0x17, 0x1a),
+    bevel_hi: rgba(255, 255, 255, 36),
+    bevel_lo: rgb(0x0e, 0x0e, 0x10),
+    hover_bg: rgba(255, 255, 255, 10),
+    active_bg: rgba(255, 255, 255, 20),
+    primary_btn: rgb(0x73, 0x70, 0xfa),
+    secondary_btn: rgba(255, 255, 255, 8),
+    selection_bg: rgba(115, 112, 250, 41),
+    row_hover: rgba(255, 255, 255, 10),
+    row_drag: rgba(255, 255, 255, 20),
+    menu_hover: rgba(255, 255, 255, 20),
+    title_bar: rgb(0x14, 0x14, 0x16),
+    panel_overlay: rgb(0x26, 0x26, 0x2b),
+    panel_border: rgba(255, 255, 255, 36),
+    plate_bg: rgb(0x17, 0x17, 0x1a),
+    plate_shadow: rgba(255, 255, 255, 20),
+    cell_future_bg: rgba(255, 255, 255, 6),
+    cell_future_stroke: rgba(255, 255, 255, 14),
+    cell_zero_bg: rgba(255, 255, 255, 10),
+    cell_stroke: rgba(255, 255, 255, 8),
+    heat_levels: [
+        rgba(115, 112, 250, 46),
+        rgba(115, 112, 250, 92),
+        rgba(115, 112, 250, 158),
+        rgb(0x73, 0x70, 0xfa),
+    ],
+    bar_zero: rgba(255, 255, 255, 13),
+    canvas: rgb(0x0e, 0x0e, 0x10),
+    sidebar: rgb(0x14, 0x14, 0x16),
+    surface: rgb(0x17, 0x17, 0x1a),
+    raised: rgb(0x1f, 0x1f, 0x23),
+    overlay: rgb(0x26, 0x26, 0x2b),
+    border: rgba(255, 255, 255, 20),
+    border_strong: rgba(255, 255, 255, 36),
+    input_border: rgba(255, 255, 255, 28),
+    hover: rgba(255, 255, 255, 10),
+    selected: rgba(255, 255, 255, 20),
+    accent: rgb(0x73, 0x70, 0xfa),
+    accent_hover: rgb(0x8a, 0x88, 0xff),
+    accent_soft: rgba(115, 112, 250, 41),
+    text: rgb(0xf1, 0xf3, 0xf7),
+    text_muted: rgb(0x9b, 0x9b, 0xa4),
+    text_faint: rgb(0x6b, 0x6b, 0x74),
+    error: rgb(0xe5, 0x48, 0x4d),
+    error_soft: rgba(229, 72, 77, 31),
+    success: rgb(0x69, 0xd6, 0x9a),
+    success_soft: rgba(105, 214, 154, 31),
+    warning: rgb(0xee, 0xa5, 0x2b),
+    warning_soft: rgba(238, 165, 43, 31),
+    shadow: rgba(0, 0, 0, 128),
 };
 
 /// Palette + typography + metrics for one skin.
@@ -146,7 +255,7 @@ const CLASSIC_SKIN: Skin = Skin {
 
 const T3_SKIN: Skin = Skin {
     id: SkinId::T3,
-    p: CLASSIC_PALETTE,
+    p: T3_PALETTE,
     radius_xs: 4.0,
     radius_sm: 6.0,
     radius_md: 8.0,
@@ -217,17 +326,68 @@ pub fn cell_zero_bg() -> Color32 { skin().p.cell_zero_bg }
 pub fn cell_stroke() -> Color32 { skin().p.cell_stroke }
 pub fn heat_levels() -> [Color32; 4] { skin().p.heat_levels }
 pub fn bar_zero() -> Color32 { skin().p.bar_zero }
+pub fn accent() -> Color32 { skin().p.accent }
+pub fn accent_hover() -> Color32 { skin().p.accent_hover }
+pub fn accent_soft() -> Color32 { skin().p.accent_soft }
+pub fn error() -> Color32 { skin().p.error }
+pub fn error_soft() -> Color32 { skin().p.error_soft }
+pub fn success() -> Color32 { skin().p.success }
+pub fn success_soft() -> Color32 { skin().p.success_soft }
+pub fn warning() -> Color32 { skin().p.warning }
+pub fn warning_soft() -> Color32 { skin().p.warning_soft }
+pub fn canvas() -> Color32 { skin().p.canvas }
+pub fn sidebar() -> Color32 { skin().p.sidebar }
+pub fn surface() -> Color32 { skin().p.surface }
+pub fn raised() -> Color32 { skin().p.raised }
+pub fn overlay() -> Color32 { skin().p.overlay }
+pub fn border() -> Color32 { skin().p.border }
+pub fn border_strong() -> Color32 { skin().p.border_strong }
+pub fn input_border() -> Color32 { skin().p.input_border }
+pub fn hover_fill() -> Color32 { skin().p.hover }
+pub fn selected() -> Color32 { skin().p.selected }
+pub fn ink() -> Color32 { skin().p.text }
+pub fn text_muted() -> Color32 { skin().p.text_muted }
+pub fn text_faint() -> Color32 { skin().p.text_faint }
+pub fn shadow() -> Color32 { skin().p.shadow }
 
 pub fn regular_family() -> FontFamily {
-    FontFamily::Proportional
+    if is_t3() {
+        FontFamily::Name("inter".into())
+    } else {
+        FontFamily::Proportional
+    }
+}
+
+pub fn medium_family() -> FontFamily {
+    if is_t3() {
+        FontFamily::Name("inter-medium".into())
+    } else {
+        FontFamily::Proportional
+    }
 }
 
 pub fn bold_family() -> FontFamily {
-    FontFamily::Name("bold".into())
+    if is_t3() {
+        FontFamily::Name("inter-semibold".into())
+    } else {
+        FontFamily::Name("bold".into())
+    }
+}
+
+pub fn bold_heavy_family() -> FontFamily {
+    if is_t3() {
+        FontFamily::Name("inter-bold".into())
+    } else {
+        FontFamily::Name("bold".into())
+    }
 }
 
 pub fn italic_family() -> FontFamily {
-    FontFamily::Name("italic".into())
+    if is_t3() {
+        FontFamily::Name("inter".into())
+    } else {
+        FontFamily::Name("italic".into())
+    }
 }
 
 pub fn regular_font(size: f32) -> FontId {
@@ -236,6 +396,10 @@ pub fn regular_font(size: f32) -> FontId {
 
 pub fn bold_font(size: f32) -> FontId {
     FontId::new(size, bold_family())
+}
+
+pub fn medium_font(size: f32) -> FontId {
+    FontId::new(size, medium_family())
 }
 
 pub fn italic_font(size: f32) -> FontId {
@@ -248,6 +412,10 @@ pub fn t(text: impl Into<String>, size: f32) -> RichText {
 
 pub fn b(text: impl Into<String>, size: f32) -> RichText {
     RichText::new(text).size(size).family(bold_family())
+}
+
+pub fn m(text: impl Into<String>, size: f32) -> RichText {
+    RichText::new(text).size(size).family(medium_family())
 }
 
 pub fn i(text: impl Into<String>, size: f32) -> RichText {
@@ -272,6 +440,22 @@ pub fn install(ctx: &egui::Context) {
     fonts.font_data.insert("ls-regular".into(), regular.into());
     fonts.font_data.insert("ls-bold".into(), bold.into());
     fonts.font_data.insert("ls-italic".into(), italic.into());
+    fonts.font_data.insert(
+        "inter-regular".into(),
+        FontData::from_static(include_bytes!("../../../assets/fonts/Inter-Regular.ttf")).into(),
+    );
+    fonts.font_data.insert(
+        "inter-medium".into(),
+        FontData::from_static(include_bytes!("../../../assets/fonts/Inter-Medium.ttf")).into(),
+    );
+    fonts.font_data.insert(
+        "inter-semibold".into(),
+        FontData::from_static(include_bytes!("../../../assets/fonts/Inter-SemiBold.ttf")).into(),
+    );
+    fonts.font_data.insert(
+        "inter-bold".into(),
+        FontData::from_static(include_bytes!("../../../assets/fonts/Inter-Bold.ttf")).into(),
+    );
 
     let fallback: Vec<String> = fonts
         .families
@@ -296,59 +480,172 @@ pub fn install(ctx: &egui::Context) {
             .chain(fallback.iter().cloned())
             .collect(),
     );
+    for (family, font) in [
+        ("inter", "inter-regular"),
+        ("inter-medium", "inter-medium"),
+        ("inter-semibold", "inter-semibold"),
+        ("inter-bold", "inter-bold"),
+    ] {
+        fonts.families.insert(
+            FontFamily::Name(family.into()),
+            std::iter::once(font.to_string())
+                .chain(fallback.iter().cloned())
+                .collect(),
+        );
+    }
     ctx.set_fonts(fonts);
+    apply_style(ctx);
+}
 
+/// Apply the egui `Visuals` and text styles of the active skin.
+pub fn apply_style(ctx: &egui::Context) {
     let mut style = (*ctx.style()).clone();
-    style.visuals = egui::Visuals::dark();
     let p = skin().p;
-    style.visuals.override_text_color = Some(p.gold);
-    style.visuals.panel_fill = Color32::TRANSPARENT;
-    style.visuals.window_fill = p.field;
-    style.visuals.extreme_bg_color = p.field;
-    style.visuals.faint_bg_color = Color32::TRANSPARENT;
-    style.visuals.code_bg_color = p.field;
-    style.visuals.selection.bg_fill = p.selection_bg;
-    style.visuals.selection.stroke = Stroke::new(1.0_f32, p.red);
-    style.visuals.window_stroke = Stroke::new(1.0_f32, p.bevel_hi);
-    style.visuals.window_corner_radius = egui::CornerRadius::ZERO;
-    style.visuals.menu_corner_radius = egui::CornerRadius::ZERO;
-    style.visuals.widgets.noninteractive.bg_fill = Color32::TRANSPARENT;
-    style.visuals.widgets.noninteractive.bg_stroke = Stroke::NONE;
-    style.visuals.widgets.inactive.bg_fill = Color32::TRANSPARENT;
-    style.visuals.widgets.inactive.weak_bg_fill = p.field;
-    style.visuals.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, p.line_soft);
-    style.visuals.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, p.gold);
-    style.visuals.widgets.hovered.bg_fill = p.hover_bg;
-    style.visuals.widgets.hovered.weak_bg_fill = p.hover_bg;
-    style.visuals.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, p.bevel_hi);
-    style.visuals.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, p.bright);
-    style.visuals.widgets.active.bg_fill = p.active_bg;
-    style.visuals.widgets.active.weak_bg_fill = p.active_bg;
-    style.visuals.widgets.active.bg_stroke = Stroke::new(1.0_f32, p.red);
-    style.visuals.widgets.active.fg_stroke = Stroke::new(1.0_f32, p.bright);
-    style.visuals.widgets.open.bg_fill = p.hover_bg;
-    style.visuals.widgets.open.weak_bg_fill = p.hover_bg;
-    style.visuals.widgets.open.bg_stroke = Stroke::new(1.0_f32, p.bevel_hi);
-    style.visuals.widgets.open.fg_stroke = Stroke::new(1.0_f32, p.bright);
-    style.spacing.item_spacing = Vec2::new(8.0, 4.0);
-    style.spacing.button_padding = Vec2::new(6.0, 3.0);
-    style
-        .text_styles
-        .insert(egui::TextStyle::Body, FontId::new(13.0, regular_family()));
-    style
-        .text_styles
-        .insert(egui::TextStyle::Button, FontId::new(13.0, regular_family()));
-    style
-        .text_styles
-        .insert(egui::TextStyle::Small, FontId::new(11.0, regular_family()));
-    style
-        .text_styles
-        .insert(egui::TextStyle::Heading, FontId::new(22.0, bold_family()));
+    if is_t3() {
+        let w = &mut style.visuals;
+        *w = egui::Visuals::dark();
+        w.override_text_color = None;
+        w.panel_fill = Color32::TRANSPARENT;
+        w.window_fill = p.overlay;
+        w.extreme_bg_color = p.field;
+        w.faint_bg_color = p.hover;
+        w.code_bg_color = p.surface;
+        w.selection.bg_fill = p.accent_soft;
+        w.selection.stroke = Stroke::new(1.0_f32, p.accent);
+        w.window_stroke = Stroke::new(1.0_f32, p.border_strong);
+        w.window_corner_radius = egui::CornerRadius::from(12u8);
+        w.menu_corner_radius = egui::CornerRadius::from(10u8);
+        w.widgets.noninteractive.bg_fill = Color32::TRANSPARENT;
+        w.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, p.border);
+        w.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, p.text);
+        w.widgets.inactive.bg_fill = Color32::from_rgba_unmultiplied(255, 255, 255, 8);
+        w.widgets.inactive.weak_bg_fill = Color32::from_rgba_unmultiplied(255, 255, 255, 8);
+        w.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, p.border);
+        w.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, p.text);
+        w.widgets.hovered.bg_fill = p.hover;
+        w.widgets.hovered.weak_bg_fill = p.hover;
+        w.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, p.input_border);
+        w.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, p.text);
+        w.widgets.active.bg_fill = p.selected;
+        w.widgets.active.weak_bg_fill = p.selected;
+        w.widgets.active.bg_stroke = Stroke::new(1.0_f32, p.accent);
+        w.widgets.active.fg_stroke = Stroke::new(1.0_f32, p.text);
+        w.widgets.open.bg_fill = p.selected;
+        w.widgets.open.weak_bg_fill = p.selected;
+        w.widgets.open.bg_stroke = Stroke::new(1.0_f32, p.border_strong);
+        w.widgets.open.fg_stroke = Stroke::new(1.0_f32, p.text);
+        for wv in [
+            &mut w.widgets.noninteractive,
+            &mut w.widgets.inactive,
+            &mut w.widgets.hovered,
+            &mut w.widgets.active,
+            &mut w.widgets.open,
+        ] {
+            wv.corner_radius = egui::CornerRadius::from(6u8);
+        }
+        style.spacing.item_spacing = Vec2::new(8.0, 8.0);
+        style.spacing.button_padding = Vec2::new(10.0, 5.0);
+        style.spacing.interact_size.y = 30.0;
+        style.text_styles.insert(
+            egui::TextStyle::Body,
+            FontId::new(13.0, FontFamily::Name("inter".into())),
+        );
+        style.text_styles.insert(
+            egui::TextStyle::Button,
+            FontId::new(13.0, FontFamily::Name("inter-medium".into())),
+        );
+        style.text_styles.insert(
+            egui::TextStyle::Small,
+            FontId::new(11.0, FontFamily::Name("inter".into())),
+        );
+        style.text_styles.insert(
+            egui::TextStyle::Heading,
+            FontId::new(18.0, FontFamily::Name("inter-semibold".into())),
+        );
+    } else {
+        let w = &mut style.visuals;
+        *w = egui::Visuals::dark();
+        w.override_text_color = Some(p.gold);
+        w.panel_fill = Color32::TRANSPARENT;
+        w.window_fill = p.field;
+        w.extreme_bg_color = p.field;
+        w.faint_bg_color = Color32::TRANSPARENT;
+        w.code_bg_color = p.field;
+        w.selection.bg_fill = p.selection_bg;
+        w.selection.stroke = Stroke::new(1.0_f32, p.red);
+        w.window_stroke = Stroke::new(1.0_f32, p.bevel_hi);
+        w.window_corner_radius = egui::CornerRadius::ZERO;
+        w.menu_corner_radius = egui::CornerRadius::ZERO;
+        w.widgets.noninteractive.bg_fill = Color32::TRANSPARENT;
+        w.widgets.noninteractive.bg_stroke = Stroke::NONE;
+        w.widgets.inactive.bg_fill = Color32::TRANSPARENT;
+        w.widgets.inactive.weak_bg_fill = p.field;
+        w.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, p.line_soft);
+        w.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, p.gold);
+        w.widgets.hovered.bg_fill = p.hover_bg;
+        w.widgets.hovered.weak_bg_fill = p.hover_bg;
+        w.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, p.bevel_hi);
+        w.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, p.bright);
+        w.widgets.active.bg_fill = p.active_bg;
+        w.widgets.active.weak_bg_fill = p.active_bg;
+        w.widgets.active.bg_stroke = Stroke::new(1.0_f32, p.red);
+        w.widgets.active.fg_stroke = Stroke::new(1.0_f32, p.bright);
+        w.widgets.open.bg_fill = p.hover_bg;
+        w.widgets.open.weak_bg_fill = p.hover_bg;
+        w.widgets.open.bg_stroke = Stroke::new(1.0_f32, p.bevel_hi);
+        w.widgets.open.fg_stroke = Stroke::new(1.0_f32, p.bright);
+        style.spacing.item_spacing = Vec2::new(8.0, 4.0);
+        style.spacing.button_padding = Vec2::new(6.0, 3.0);
+        style.text_styles.insert(
+            egui::TextStyle::Body,
+            FontId::new(13.0, regular_family()),
+        );
+        style.text_styles.insert(
+            egui::TextStyle::Button,
+            FontId::new(13.0, regular_family()),
+        );
+        style.text_styles.insert(
+            egui::TextStyle::Small,
+            FontId::new(11.0, regular_family()),
+        );
+        style.text_styles.insert(
+            egui::TextStyle::Heading,
+            FontId::new(22.0, bold_family()),
+        );
+    }
     ctx.set_style(style);
 }
 
 /// Red underlined text link, exact CSS-ish hit area.
 pub fn link(ui: &mut egui::Ui, text: &str, size: f32, color: Color32) -> Response {
+    if is_t3() {
+        let base = accent_hover();
+        let galley = ui.painter().layout_no_wrap(
+            text.to_owned(),
+            FontId::new(size, medium_family()),
+            base,
+        );
+        let pad = Vec2::new(4.0, 2.0);
+        let (rect, response) =
+            ui.allocate_exact_size(galley.size() + pad * 2.0, Sense::click());
+        let hover = response.hovered();
+        let color = if hover { ink() } else { base };
+        if hover {
+            ui.painter()
+                .rect_filled(rect, skin().radius_xs, hover_fill());
+        }
+        let galley = ui.painter().layout_no_wrap(
+            text.to_owned(),
+            FontId::new(size, medium_family()),
+            color,
+        );
+        let y = rect.top() + (rect.height() - galley.size().y) / 2.0;
+        ui.painter().galley(Pos2::new(rect.left() + pad.x, y), galley, color);
+        if hover {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+        }
+        return response;
+    }
     let galley =
         ui.painter()
             .layout_no_wrap(text.to_owned(), FontId::new(size, regular_family()), color);
@@ -376,6 +673,39 @@ pub fn link(ui: &mut egui::Ui, text: &str, size: f32, color: Color32) -> Respons
 
 /// Gold underlined link (current nav item is bright and un-underlined).
 pub fn nav_link(ui: &mut egui::Ui, text: &str, current: bool) -> Response {
+    if is_t3() {
+        let galley = ui.painter().layout_no_wrap(
+            text.to_owned(),
+            FontId::new(13.0, medium_family()),
+            text_muted(),
+        );
+        let (rect, response) = ui.allocate_exact_size(
+            Vec2::new(galley.size().x + 20.0, 30.0),
+            Sense::click(),
+        );
+        let hover = response.hovered();
+        let fill = if current {
+            selected()
+        } else if hover {
+            hover_fill()
+        } else {
+            Color32::TRANSPARENT
+        };
+        ui.painter().rect_filled(rect, skin().radius_sm, fill);
+        let color = if current || hover { ink() } else { text_muted() };
+        let galley = ui.painter().layout_no_wrap(
+            text.to_owned(),
+            FontId::new(13.0, if current { bold_family() } else { regular_family() }),
+            color,
+        );
+        let y = rect.top() + (rect.height() - galley.size().y) / 2.0;
+        ui.painter()
+            .galley(Pos2::new(rect.center().x - galley.size().x / 2.0, y), galley, color);
+        if hover || current {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+        }
+        return response;
+    }
     let (color, underline) = if current {
         (bright(), false)
     } else {
@@ -425,6 +755,45 @@ pub fn nav_link(ui: &mut egui::Ui, text: &str, current: bool) -> Response {
 
 /// 1998 bevel button.
 pub fn bevel(ui: &mut egui::Ui, text: &str, primary: bool) -> Response {
+    if is_t3() {
+        let galley = ui.painter().layout_no_wrap(
+            text.to_owned(),
+            FontId::new(13.0, if primary { medium_family() } else { regular_family() }),
+            if primary { Color32::WHITE } else { ink() },
+        );
+        let size = Vec2::new((galley.size().x + 24.0).max(30.0), 30.0);
+        let (rect, response) = ui.allocate_exact_size(size, Sense::click());
+        let hover = response.hovered();
+        let fill = if primary {
+            if hover { accent_hover() } else { accent() }
+        } else if hover {
+            hover_fill()
+        } else {
+            Color32::from_rgba_unmultiplied(255, 255, 255, 8)
+        };
+        let r = skin().radius_sm;
+        ui.painter().rect_filled(rect, r, fill);
+        if !primary {
+            ui.painter().rect_stroke(
+                rect,
+                r,
+                Stroke::new(1.0_f32, if hover { input_border() } else { border() }),
+                egui::StrokeKind::Inside,
+            );
+        }
+        let color = if primary { Color32::WHITE } else { ink() };
+        let galley = ui.painter().layout_no_wrap(
+            text.to_owned(),
+            FontId::new(13.0, if primary { medium_family() } else { regular_family() }),
+            color,
+        );
+        ui.painter()
+            .galley(rect.center() - galley.size() / 2.0, galley, color);
+        if hover {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+        }
+        return response;
+    }
     let galley = ui.painter().layout_no_wrap(
         text.to_owned(),
         FontId::new(
@@ -584,6 +953,40 @@ pub fn paint_pencil(painter: &egui::Painter, rect: Rect, color: Color32) {
 }
 
 pub fn caret_link(ui: &mut egui::Ui, text: &str, caret: Caret) -> Response {
+    let t3 = is_t3();
+    if t3 {
+        let galley = ui.painter().layout_no_wrap(
+            text.to_owned(),
+            FontId::new(12.0, medium_family()),
+            text_muted(),
+        );
+        let size = Vec2::new(galley.size().x + 22.0, 26.0);
+        let (rect, response) = ui.allocate_exact_size(size, Sense::click());
+        let hover = response.hovered();
+        let color = if hover { ink() } else { text_muted() };
+        if hover {
+            ui.painter().rect_filled(rect, skin().radius_xs, hover_fill());
+        }
+        paint_caret(
+            ui.painter(),
+            Pos2::new(rect.left() + 10.0, rect.center().y),
+            6.0,
+            color,
+            caret,
+        );
+        let galley = ui.painter().layout_no_wrap(
+            text.to_owned(),
+            FontId::new(12.0, medium_family()),
+            color,
+        );
+        let y = rect.top() + (rect.height() - galley.size().y) / 2.0;
+        ui.painter()
+            .galley(Pos2::new(rect.left() + 19.0, y), galley, color);
+        if hover {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+        }
+        return response;
+    }
     let galley =
         ui.painter()
             .layout_no_wrap(text.to_owned(), FontId::new(13.0, regular_family()), red());
@@ -721,6 +1124,26 @@ pub fn textured_panel<R>(
         add(ui)
     });
     let rect = inner.response.rect;
+    if is_t3() {
+        let r = skin().radius_lg;
+        let mut shapes = Vec::new();
+        for (off, alpha) in [(16.0_f32, 28_u8), (8.0, 36), (3.0, 56)] {
+            shapes.push(egui::Shape::rect_filled(
+                rect.translate(Vec2::new(0.0, off)),
+                r,
+                Color32::from_rgba_unmultiplied(0, 0, 0, alpha),
+            ));
+        }
+        shapes.push(egui::Shape::rect_filled(rect, r, overlay()));
+        shapes.push(egui::Shape::rect_stroke(
+            rect,
+            r,
+            Stroke::new(1.0_f32, border_strong()),
+            egui::StrokeKind::Inside,
+        ));
+        ui.painter().set(bg_idx, egui::Shape::Vec(shapes));
+        return inner.inner;
+    }
     let screen = ui.ctx().screen_rect();
     let tile = 480.0;
     let uv = Rect::from_min_max(

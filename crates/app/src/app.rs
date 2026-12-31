@@ -67,6 +67,7 @@ pub enum PaletteAction {
     EditTask(i64),
     EditSubject(i64),
     LogTime,
+    ToggleSkin,
 }
 
 #[derive(Clone)]
@@ -703,6 +704,11 @@ impl App {
                 hint: "window".into(),
                 action: PaletteAction::ToggleTop,
             },
+            PaletteItem {
+                label: "toggle interface".into(),
+                hint: format!("ui · {}", self.skin.as_str()),
+                action: PaletteAction::ToggleSkin,
+            },
         ];
         for t in self.tasks.iter().take(80) {
             items.push(PaletteItem {
@@ -778,6 +784,13 @@ impl App {
             PaletteAction::LogTime => {
                 self.set_view(View::Log);
                 self.reload_periods();
+            }
+            PaletteAction::ToggleSkin => {
+                let next = match self.skin {
+                    theme::SkinId::Classic => theme::SkinId::T3,
+                    theme::SkinId::T3 => theme::SkinId::Classic,
+                };
+                self.set_skin(ctx, next);
             }
         }
         self.palette_open = false;
@@ -1098,24 +1111,33 @@ impl App {
             egui::Id::new("window-border"),
         ));
         let screen = ctx.screen_rect();
-        border.rect_stroke(
-            screen,
-            0.0,
-            Stroke::new(1.0_f32, theme::bevel_lo()),
-            egui::StrokeKind::Inside,
-        );
-        border.rect_stroke(
-            screen.shrink(1.0),
-            0.0,
-            Stroke::new(1.0_f32, theme::line_soft()),
-            egui::StrokeKind::Inside,
-        );
-        border.rect_stroke(
-            screen.shrink(2.0),
-            0.0,
-            Stroke::new(1.0_f32, theme::bevel_lo()),
-            egui::StrokeKind::Inside,
-        );
+        if theme::is_t3() {
+            border.rect_stroke(
+                screen,
+                0.0,
+                Stroke::new(1.0_f32, theme::border_strong()),
+                egui::StrokeKind::Inside,
+            );
+        } else {
+            border.rect_stroke(
+                screen,
+                0.0,
+                Stroke::new(1.0_f32, theme::bevel_lo()),
+                egui::StrokeKind::Inside,
+            );
+            border.rect_stroke(
+                screen.shrink(1.0),
+                0.0,
+                Stroke::new(1.0_f32, theme::line_soft()),
+                egui::StrokeKind::Inside,
+            );
+            border.rect_stroke(
+                screen.shrink(2.0),
+                0.0,
+                Stroke::new(1.0_f32, theme::bevel_lo()),
+                egui::StrokeKind::Inside,
+            );
+        }
 
         self.task_menu_window(ctx);
         self.tracker_menu_window(ctx);
@@ -1191,6 +1213,8 @@ impl App {
                 self.set_zoom(ctx, self.zoom - 0.1);
             } else if ctx.input(|i| i.key_pressed(egui::Key::Num0)) {
                 self.set_zoom(ctx, 1.55);
+            } else if ctx.input(|i| i.key_pressed(egui::Key::T)) {
+                self.toggle_skin(ctx);
             }
         }
         if !typing && ctx.input(|i| i.key_pressed(egui::Key::Space)) {
@@ -1321,6 +1345,22 @@ impl App {
         let _ = self.db.set_setting("ui_window_h", &size.1.to_string());
     }
 
+    pub fn set_skin(&mut self, ctx: &egui::Context, skin: theme::SkinId) {
+        self.skin = skin;
+        theme::set_active(skin);
+        let _ = self.db.set_setting("ui_theme", skin.as_str());
+        theme::apply_style(ctx);
+        ctx.request_repaint();
+    }
+
+    pub fn toggle_skin(&mut self, ctx: &egui::Context) {
+        let next = match self.skin {
+            theme::SkinId::Classic => theme::SkinId::T3,
+            theme::SkinId::T3 => theme::SkinId::Classic,
+        };
+        self.set_skin(ctx, next);
+    }
+
     pub fn set_zoom(&mut self, ctx: &egui::Context, zoom: f32) {
         self.zoom = (zoom * 100.0).round() / 100.0;
         self.zoom = self.zoom.clamp(0.9, 2.0);
@@ -1385,6 +1425,10 @@ impl App {
     fn paint_background(&self, ctx: &egui::Context) {
         let painter = ctx.layer_painter(egui::LayerId::background());
         let screen = ctx.screen_rect();
+        if theme::is_t3() {
+            painter.rect_filled(screen, 0.0, theme::canvas());
+            return;
+        }
         let size = Vec2::splat(480.0);
         let mut y = screen.top();
         while y < screen.bottom() {
