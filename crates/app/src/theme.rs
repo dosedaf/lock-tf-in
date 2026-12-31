@@ -83,6 +83,7 @@ pub struct Palette {
     pub success_soft: Color32,
     pub warning: Color32,
     pub warning_soft: Color32,
+    #[allow(dead_code)]
     pub shadow: Color32,
 }
 
@@ -211,7 +212,7 @@ const T3_PALETTE: Palette = Palette {
     accent_soft: rgba(115, 112, 250, 41),
     text: rgb(0xf1, 0xf3, 0xf7),
     text_muted: rgb(0x9b, 0x9b, 0xa4),
-    text_faint: rgb(0x6b, 0x6b, 0x74),
+    text_faint: rgb(0x80, 0x80, 0x8b),
     error: rgb(0xe5, 0x48, 0x4d),
     error_soft: rgba(229, 72, 77, 31),
     success: rgb(0x69, 0xd6, 0x9a),
@@ -223,6 +224,7 @@ const T3_PALETTE: Palette = Palette {
 
 /// Palette + typography + metrics for one skin.
 #[derive(Clone, Copy)]
+#[allow(dead_code)]
 pub struct Skin {
     pub id: SkinId,
     pub p: Palette,
@@ -304,13 +306,16 @@ pub fn faint() -> Color32 { skin().p.faint }
 pub fn red() -> Color32 { skin().p.red }
 pub fn red_hot() -> Color32 { skin().p.red_hot }
 pub fn line_soft() -> Color32 { skin().p.line_soft }
+#[allow(dead_code)]
 pub fn field() -> Color32 { skin().p.field }
 pub fn bevel_hi() -> Color32 { skin().p.bevel_hi }
 pub fn bevel_lo() -> Color32 { skin().p.bevel_lo }
 pub fn hover_bg() -> Color32 { skin().p.hover_bg }
+#[allow(dead_code)]
 pub fn active_bg() -> Color32 { skin().p.active_bg }
 pub fn primary_btn() -> Color32 { skin().p.primary_btn }
 pub fn secondary_btn() -> Color32 { skin().p.secondary_btn }
+#[allow(dead_code)]
 pub fn selection_bg() -> Color32 { skin().p.selection_bg }
 pub fn row_hover() -> Color32 { skin().p.row_hover }
 pub fn row_drag() -> Color32 { skin().p.row_drag }
@@ -348,6 +353,7 @@ pub fn selected() -> Color32 { skin().p.selected }
 pub fn ink() -> Color32 { skin().p.text }
 pub fn text_muted() -> Color32 { skin().p.text_muted }
 pub fn text_faint() -> Color32 { skin().p.text_faint }
+#[allow(dead_code)]
 pub fn shadow() -> Color32 { skin().p.shadow }
 
 pub fn regular_family() -> FontFamily {
@@ -374,6 +380,7 @@ pub fn bold_family() -> FontFamily {
     }
 }
 
+#[allow(dead_code)]
 pub fn bold_heavy_family() -> FontFamily {
     if is_t3() {
         FontFamily::Name("inter-bold".into())
@@ -398,6 +405,7 @@ pub fn bold_font(size: f32) -> FontId {
     FontId::new(size, bold_family())
 }
 
+#[allow(dead_code)]
 pub fn medium_font(size: f32) -> FontId {
     FontId::new(size, medium_family())
 }
@@ -507,7 +515,7 @@ pub fn apply_style(ctx: &egui::Context) {
         w.override_text_color = None;
         w.panel_fill = Color32::TRANSPARENT;
         w.window_fill = p.overlay;
-        w.extreme_bg_color = p.field;
+        w.extreme_bg_color = Color32::from_rgba_unmultiplied(255, 255, 255, 8);
         w.faint_bg_color = p.hover;
         w.code_bg_color = p.surface;
         w.selection.bg_fill = p.accent_soft;

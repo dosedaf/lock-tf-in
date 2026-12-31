@@ -18,7 +18,6 @@ pub enum BtnKind {
     Primary,
     Secondary,
     Ghost,
-    Danger,
 }
 
 // ------------------------------------------------------------------ icons
@@ -228,13 +227,11 @@ fn btn_sized(
     };
     let text_color = match kind {
         BtnKind::Primary => Color32::WHITE,
-        BtnKind::Danger => theme::error(),
         BtnKind::Ghost => theme::text_muted(),
         BtnKind::Secondary => theme::ink(),
     };
     let text_color_hover = match kind {
         BtnKind::Primary => Color32::WHITE,
-        BtnKind::Danger => Color32::WHITE,
         _ => theme::ink(),
     };
     let galley = ui
@@ -245,36 +242,18 @@ fn btn_sized(
     let w = width.unwrap_or((galley.size().x + icon_w + pad * 2.0).max(height));
     let (rect, response) = ui.allocate_exact_size(Vec2::new(w, height), Sense::click());
     let hover = response.hovered();
-    let fill = match kind {
-        BtnKind::Primary => {
-            if hover {
-                theme::accent_hover()
-            } else {
-                theme::accent()
-            }
-        }
-        BtnKind::Secondary => {
-            if hover {
-                theme::hover_fill()
-            } else {
-                Color32::from_rgba_unmultiplied(255, 255, 255, 8)
-            }
-        }
-        BtnKind::Ghost => {
-            if hover {
-                theme::hover_fill()
-            } else {
-                Color32::TRANSPARENT
-            }
-        }
-        BtnKind::Danger => {
-            if hover {
-                theme::error_soft()
-            } else {
-                Color32::TRANSPARENT
-            }
-        }
+    let t = ui
+        .ctx()
+        .animate_bool_with_time(response.id.with("hov"), hover, 0.12);
+    let (base_fill, hover_fill_col) = match kind {
+        BtnKind::Primary => (theme::accent(), theme::accent_hover()),
+        BtnKind::Secondary => (
+            Color32::from_rgba_unmultiplied(255, 255, 255, 8),
+            theme::hover_fill(),
+        ),
+        BtnKind::Ghost => (Color32::TRANSPARENT, theme::hover_fill()),
     };
+    let fill = base_fill.lerp_to_gamma(hover_fill_col, t);
     let r = theme::skin().radius_sm;
     ui.painter().rect_filled(rect, r, fill);
     if matches!(kind, BtnKind::Secondary) {
@@ -815,7 +794,7 @@ impl App {
                         Pos2::new(rect.left() + 2.0, rect.top() + 28.0),
                         Align2::LEFT_TOP,
                         views::fmt_hm(self.pomo.today_focused_min),
-                        FontId::new(15.0, theme::bold_family()),
+                        FontId::new(14.0, theme::bold_family()),
                         theme::ink(),
                     );
                 }
@@ -874,27 +853,33 @@ impl App {
                 Pos2::new(row_rect.left() + 44.0, row_rect.top()),
                 Pos2::new(row_rect.right() - 70.0, row_rect.bottom()),
             );
-            let mut child = ui.new_child(egui::UiBuilder::new().max_rect(edit_rect));
-            child.vertical_centered_justified(|ui| {
-                let edit = ui.add(
-                    egui::TextEdit::singleline(&mut self.add_text)
-                        .hint_text("new task... (Enter)")
-                        .desired_width(f32::INFINITY)
-                        .frame(false)
-                        .font(theme::regular_font(13.0)),
-                );
-                if edit.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
-                    commit_add = true;
-                }
-                if edit.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
-                    self.add_text.clear();
-                }
-            });
+            let mut child = ui.new_child(
+                egui::UiBuilder::new()
+                    .max_rect(edit_rect)
+                    .layout(Layout::left_to_right(Align::Center)),
+            );
+            let edit = child.add(
+                egui::TextEdit::singleline(&mut self.add_text)
+                    .hint_text("new task... (Enter)")
+                    .desired_width((edit_rect.width() - 8.0).max(40.0))
+                    .frame(false)
+                    .font(theme::regular_font(13.0)),
+            );
+            if edit.has_focus() && child.input(|i| i.key_pressed(egui::Key::Enter)) {
+                commit_add = true;
+            }
+            if edit.has_focus() && child.input(|i| i.key_pressed(egui::Key::Escape)) {
+                self.add_text.clear();
+            }
             let btn_rect = Rect::from_min_max(
                 Pos2::new(row_rect.right() - 58.0, row_rect.center().y - 13.0),
                 Pos2::new(row_rect.right() - 8.0, row_rect.center().y + 13.0),
             );
-            let mut child = ui.new_child(egui::UiBuilder::new().max_rect(btn_rect));
+            let mut child = ui.new_child(
+                egui::UiBuilder::new()
+                    .max_rect(btn_rect)
+                    .layout(Layout::left_to_right(Align::Center)),
+            );
             if btn_sm(&mut child, "Add", BtnKind::Primary) {
                 commit_add = true;
             }
@@ -931,9 +916,6 @@ impl App {
                     commit_edit = true;
                 }
             }
-            if commit_edit {
-                save_edit = self.edit_id;
-            }
             if open.len() > 4 {
                 let label = if self.tasks_expanded {
                     "Show fewer tasks".to_string()
@@ -968,6 +950,9 @@ impl App {
                         }
                     }
                 }
+            }
+            if commit_edit {
+                save_edit = self.edit_id;
             }
             if self.tasks.is_empty() {
                 let (rect, _) =
@@ -1139,11 +1124,20 @@ impl App {
         let width = ui.available_width();
         let h = theme::skin().row_h;
         let (row, response) = ui.allocate_exact_size(Vec2::new(width, h), Sense::click_and_drag());
-        let hovered = response.hovered();
-        if editing {
-            ui.painter().rect_filled(row, 0.0, theme::selected());
-        } else if hovered {
-            ui.painter().rect_filled(row, 0.0, theme::hover_fill());
+        let hovered = response.hovered() || response.contains_pointer();
+        let t = ui.ctx().animate_bool_with_time(
+            response.id.with("hov"),
+            hovered || editing,
+            0.12,
+        );
+        if t > 0.0 {
+            let target = if editing {
+                theme::selected()
+            } else {
+                theme::hover_fill()
+            };
+            ui.painter()
+                .rect_filled(row, 0.0, Color32::TRANSPARENT.lerp_to_gamma(target, t));
         }
         if response.drag_started() {
             *drag_started = Some(task.id);
@@ -1284,14 +1278,16 @@ impl App {
                 icon_at(ui.painter(), name, r.center(), sz, color);
             }
         }
-        if x_resp.clicked() {
-            *delete = Some(task.id);
-        }
-        if k_resp.clicked() {
-            *menu = Some((task.id, Pos2::new(k_rect.left(), k_rect.bottom() + 4.0)));
-        }
-        if e_resp.clicked() {
-            *edit = Some(task.id);
+        if actions_visible {
+            if x_resp.clicked() {
+                *delete = Some(task.id);
+            }
+            if k_resp.clicked() {
+                *menu = Some((task.id, Pos2::new(k_rect.left(), k_rect.bottom() + 4.0)));
+            }
+            if e_resp.clicked() {
+                *edit = Some(task.id);
+            }
         }
         let mut hit_rect = text_rect;
         hit_rect.set_right(hit_rect.right().min(row.right() - 100.0));
@@ -1303,7 +1299,7 @@ impl App {
         if text_resp.drag_started() {
             *drag_started = Some(task.id);
         }
-        if text_resp.clicked() && !hovered_action(&[x_resp.clone(), k_resp.clone(), e_resp.clone()]) {
+        if text_resp.clicked() {
             *edit = Some(task.id);
         }
         if text_resp.hovered() || glyph.hovered() {
@@ -1664,10 +1660,6 @@ impl App {
     }
 }
 
-fn hovered_action(_r: &[eframe::egui::Response]) -> bool {
-    false
-}
-
 fn t3_wc_button(ui: &mut Ui, kind: &str) -> bool {
     let (rect, response) = ui.allocate_exact_size(Vec2::splat(28.0), Sense::click());
     let hover = response.hovered();
@@ -1780,23 +1772,31 @@ fn t3_nav_item(
     let h = if narrow { 36.0 } else { 34.0 };
     let (rect, response) = ui.allocate_exact_size(Vec2::new(width, h), Sense::click());
     let hover = response.hovered();
+    let t = ui.ctx().animate_bool_with_time(
+        response.id.with("bg"),
+        active || hover,
+        0.12,
+    );
+    let target_fill = if active {
+        theme::selected()
+    } else {
+        theme::hover_fill()
+    };
+    if t > 0.0 {
+        ui.painter().rect_filled(
+            rect,
+            theme::skin().radius_md,
+            Color32::TRANSPARENT.lerp_to_gamma(target_fill, t),
+        );
+    }
     if active {
-        ui.painter()
-            .rect_filled(rect, theme::skin().radius_md, theme::selected());
         let bar = Rect::from_min_size(
             Pos2::new(rect.left() - if narrow { 6.0 } else { 8.0 }, rect.center().y - 9.0),
             Vec2::new(2.0, 18.0),
         );
         ui.painter().rect_filled(bar, 1.0, theme::accent());
-    } else if hover {
-        ui.painter()
-            .rect_filled(rect, theme::skin().radius_md, theme::hover_fill());
     }
-    let color = if active || hover {
-        theme::ink()
-    } else {
-        theme::text_muted()
-    };
+    let color = theme::text_muted().lerp_to_gamma(theme::ink(), t);
     if narrow {
         icon_at(ui.painter(), icon_name, rect.center(), 17.0, color);
     } else {
@@ -1883,7 +1883,11 @@ fn t3_text_input(
     changed
 }
 
-fn t3_input_box<R>(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui) -> R) -> R {
+fn t3_input_box(
+    ui: &mut Ui,
+    width: f32,
+    add: impl FnOnce(&mut Ui) -> egui::Response,
+) -> egui::Response {
     let bg_idx = ui.painter().add(Shape::Noop);
     let inner = egui::Frame::new()
         .fill(Color32::from_rgba_unmultiplied(255, 255, 255, 8))
@@ -1895,26 +1899,44 @@ fn t3_input_box<R>(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui) -> R) -> R
             add(ui)
         });
     let rect = inner.response.rect;
-    let focused = ui.ctx().memory(|m| {
-        m.focused()
-            .map(|id| ui.ctx().read_response(id).map(|r| r.rect == rect).unwrap_or(false))
-            .unwrap_or(false)
-    });
+    let resp = inner.inner;
+    let focused = resp.has_focus();
+    let hovered = resp.hovered() || inner.response.hovered();
+    let r = theme::skin().radius_sm;
     let stroke = if focused {
         Stroke::new(1.0_f32, theme::accent())
-    } else if inner.response.hovered() {
+    } else if hovered {
         Stroke::new(1.0_f32, theme::input_border())
     } else {
         Stroke::new(1.0_f32, theme::border())
     };
-    ui.painter().set(
-        bg_idx,
-        Shape::rect_stroke(rect, theme::skin().radius_sm, stroke, StrokeKind::Inside),
-    );
-    inner.inner
+    let mut shapes = vec![Shape::rect_stroke(rect, r, stroke, StrokeKind::Inside)];
+    if focused {
+        shapes.push(Shape::rect_stroke(
+            rect.expand(2.0),
+            r + 2.0,
+            Stroke::new(2.0_f32, theme::accent_soft()),
+            StrokeKind::Outside,
+        ));
+    }
+    ui.painter().set(bg_idx, Shape::Vec(shapes));
+    resp
 }
 
 fn icon_btn_rect(ui: &mut Ui, rect: Rect, name: &str, danger: bool, tip: &str) -> bool {
+    icon_btn_rect_vis(ui, rect, name, danger, tip, true)
+}
+
+/// Register the interaction even when the button is only shown on hover, so
+/// the row underneath does not lose its hover state and flicker.
+fn icon_btn_rect_vis(
+    ui: &mut Ui,
+    rect: Rect,
+    name: &str,
+    danger: bool,
+    tip: &str,
+    visible: bool,
+) -> bool {
     let id = ui.id().with((
         "t3ib",
         name,
@@ -1923,24 +1945,33 @@ fn icon_btn_rect(ui: &mut Ui, rect: Rect, name: &str, danger: bool, tip: &str) -
     ));
     let resp = ui.interact(rect, id, Sense::click());
     let hover = resp.hovered();
-    if hover {
-        let fill = if danger {
-            theme::error_soft()
-        } else {
-            theme::selected()
-        };
-        ui.painter().rect_filled(rect, theme::skin().radius_sm, fill);
-    }
-    let color = if hover {
-        if danger {
-            theme::error()
-        } else {
-            theme::ink()
+    let t = ui
+        .ctx()
+        .animate_bool_with_time(resp.id.with("hov"), hover, 0.12);
+    if visible || t > 0.0 {
+        if t > 0.0 {
+            let target = if danger {
+                theme::error_soft()
+            } else {
+                theme::selected()
+            };
+            ui.painter().rect_filled(
+                rect,
+                theme::skin().radius_sm,
+                Color32::TRANSPARENT.lerp_to_gamma(target, t),
+            );
         }
-    } else {
-        theme::text_faint()
-    };
-    icon_at(ui.painter(), name, rect.center(), 14.0, color);
+        let color = if hover {
+            if danger {
+                theme::error()
+            } else {
+                theme::ink()
+            }
+        } else {
+            theme::text_faint()
+        };
+        icon_at(ui.painter(), name, rect.center(), 14.0, color);
+    }
     if hover {
         ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
     }
@@ -2319,32 +2350,38 @@ impl App {
                     Pos2::new(row.left() + 44.0, row.top()),
                     Pos2::new(row.right() - 70.0, row.bottom()),
                 );
-                let mut child = ui.new_child(egui::UiBuilder::new().max_rect(edit_rect));
-                child.vertical_centered_justified(|ui| {
-                    let edit = ui.add(
-                        egui::TextEdit::singleline(&mut self.add_subject_text)
-                            .hint_text("add subject...")
-                            .desired_width(f32::INFINITY)
-                            .frame(false)
-                            .font(theme::regular_font(13.0)),
-                    );
-                    if self.add_subject_focus {
-                        edit.request_focus();
-                        self.add_subject_focus = false;
-                    }
-                    if edit.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
-                        self.t3_commit_add_subject(group.id);
-                    }
-                    if edit.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
-                        self.add_subject_group = None;
-                        self.add_subject_text.clear();
-                    }
-                });
+                let mut child = ui.new_child(
+                    egui::UiBuilder::new()
+                        .max_rect(edit_rect)
+                        .layout(Layout::left_to_right(Align::Center)),
+                );
+                let edit = child.add(
+                    egui::TextEdit::singleline(&mut self.add_subject_text)
+                        .hint_text("add subject...")
+                        .desired_width((edit_rect.width() - 8.0).max(40.0))
+                        .frame(false)
+                        .font(theme::regular_font(13.0)),
+                );
+                if self.add_subject_focus {
+                    edit.request_focus();
+                    self.add_subject_focus = false;
+                }
+                if edit.has_focus() && child.input(|i| i.key_pressed(egui::Key::Enter)) {
+                    self.t3_commit_add_subject(group.id);
+                }
+                if edit.has_focus() && child.input(|i| i.key_pressed(egui::Key::Escape)) {
+                    self.add_subject_group = None;
+                    self.add_subject_text.clear();
+                }
                 let btn_rect = Rect::from_min_max(
                     Pos2::new(row.right() - 58.0, row.center().y - 13.0),
                     Pos2::new(row.right() - 8.0, row.center().y + 13.0),
                 );
-                let mut child = ui.new_child(egui::UiBuilder::new().max_rect(btn_rect));
+                let mut child = ui.new_child(
+                    egui::UiBuilder::new()
+                        .max_rect(btn_rect)
+                        .layout(Layout::left_to_right(Align::Center)),
+                );
                 if btn_sm(&mut child, "Add", BtnKind::Primary) {
                     self.t3_commit_add_subject(group.id);
                 }
@@ -2411,7 +2448,7 @@ impl App {
         let h = theme::skin().row_h;
         let (row, response) =
             ui.allocate_exact_size(Vec2::new(width, h), Sense::click_and_drag());
-        let hovered = response.hovered();
+        let hovered = response.hovered() || response.contains_pointer();
         if response.drag_started() {
             self.drag_subject = Some((group_id, subject.id));
         }
@@ -2433,8 +2470,15 @@ impl App {
                 Stroke::new(2.0_f32, theme::accent()),
             );
         }
-        if hovered {
-            ui.painter().rect_filled(row, 0.0, theme::hover_fill());
+        let ht = ui
+            .ctx()
+            .animate_bool_with_time(response.id.with("hov"), hovered, 0.12);
+        if ht > 0.0 {
+            ui.painter().rect_filled(
+                row,
+                0.0,
+                Color32::TRANSPARENT.lerp_to_gamma(theme::hover_fill(), ht),
+            );
         }
         if response.secondary_clicked() {
             let pos = ui.ctx().pointer_latest_pos().unwrap_or(row.center());
@@ -2642,58 +2686,60 @@ impl App {
         let star_rect = action_rects(idx);
         let _ = (&link_rect, &star_rect);
 
-        if hovered {
-            if icon_btn_rect(ui, del_rect, "x", true, "Delete subject") {
-                self.open_prompt(
-                    DialogKind::ConfirmDeleteSubject(subject.id),
-                    "delete subject",
-                    &format!(
-                        "delete \"{}\"? its progress log and focus-time link go too.",
-                        subject.name
-                    ),
-                    "",
-                );
+        if icon_btn_rect_vis(ui, del_rect, "x", true, "Delete subject", hovered) {
+            self.open_prompt(
+                DialogKind::ConfirmDeleteSubject(subject.id),
+                "delete subject",
+                &format!(
+                    "delete \"{}\"? its progress log and focus-time link go too.",
+                    subject.name
+                ),
+                "",
+            );
+        }
+        if icon_btn_rect_vis(ui, edit_rect, "pencil", false, "Edit subject", hovered) {
+            if self.tracker_editor == Some(subject.id) {
+                self.tracker_editor = None;
+            } else {
+                self.tracker_editor = Some(subject.id);
+                self.trk_name = subject.name.clone();
+                self.trk_url = subject.url.clone();
+                self.trk_notes = subject.notes.clone();
+                self.trk_set.clear();
             }
-            if icon_btn_rect(ui, edit_rect, "pencil", false, "Edit subject") {
-                if self.tracker_editor == Some(subject.id) {
-                    self.tracker_editor = None;
-                } else {
-                    self.tracker_editor = Some(subject.id);
-                    self.trk_name = subject.name.clone();
-                    self.trk_url = subject.url.clone();
-                    self.trk_notes = subject.notes.clone();
-                    self.trk_set.clear();
-                }
+        }
+        if icon_btn_rect_vis(ui, keb_rect, "kebab", false, "More", hovered) {
+            self.tracker_menu = Some((
+                subject.id,
+                self.clamp_menu_pos(
+                    ui.ctx(),
+                    Pos2::new(keb_rect.left(), keb_rect.bottom() + 4.0),
+                    180.0,
+                    200.0,
+                ),
+            ));
+        }
+        if !subject.url.is_empty()
+            && icon_btn_rect_vis(ui, link_rect, "link", false, "Open link", hovered)
+        {
+            if let Some(url) = normalize_url(&subject.url) {
+                ui.ctx().open_url(egui::OpenUrl::new_tab(url));
             }
-            if icon_btn_rect(ui, keb_rect, "kebab", false, "More") {
-                self.tracker_menu = Some((
-                    subject.id,
-                    self.clamp_menu_pos(
-                        ui.ctx(),
-                        Pos2::new(keb_rect.left(), keb_rect.bottom() + 4.0),
-                        180.0,
-                        200.0,
-                    ),
-                ));
-            }
-            if !subject.url.is_empty() && icon_btn_rect(ui, link_rect, "link", false, "Open link") {
-                if let Some(url) = normalize_url(&subject.url) {
-                    ui.ctx().open_url(egui::OpenUrl::new_tab(url));
-                }
-            }
-            if icon_btn_rect(
-                ui,
-                star_rect,
-                if subject.is_next { "star-fill" } else { "star" },
-                false,
-                "Next up",
-            ) {
-                let _ = self.db.tracker_set_next(subject.id, !subject.is_next);
-                self.reload_tracker();
-            }
-        } else {
+        }
+        if icon_btn_rect_vis(
+            ui,
+            star_rect,
+            if subject.is_next { "star-fill" } else { "star" },
+            false,
+            "Next up",
+            hovered,
+        ) {
+            let _ = self.db.tracker_set_next(subject.id, !subject.is_next);
+            self.reload_tracker();
+        }
+        if !hovered {
             let mut right = row.right() - 16.0;
-            let mut text = String::new();
+            let text;
             let mut frac = None;
             if let Some(total) = subject.unit_total {
                 if total > 0.0 {
@@ -3077,7 +3123,12 @@ fn cat_color(i: usize) -> Color32 {
     }
 }
 
-fn t3_field(ui: &mut Ui, label: &str, width: f32, add: impl FnOnce(&mut Ui)) {
+fn t3_field(
+    ui: &mut Ui,
+    label: &str,
+    width: f32,
+    add: impl FnOnce(&mut Ui) -> egui::Response,
+) {
     ui.vertical(|ui| {
         ui.spacing_mut().item_spacing = Vec2::new(0.0, 6.0);
         ui.label(theme::t(label, 11.0).color(theme::text_muted()));
@@ -3085,7 +3136,7 @@ fn t3_field(ui: &mut Ui, label: &str, width: f32, add: impl FnOnce(&mut Ui)) {
     });
 }
 
-fn t3_edit(ui: &mut Ui, value: &mut String, hint: Option<&str>) -> bool {
+fn t3_edit(ui: &mut Ui, value: &mut String, hint: Option<&str>) -> egui::Response {
     let mut te = egui::TextEdit::singleline(value)
         .desired_width(f32::INFINITY)
         .frame(false)
@@ -3093,7 +3144,7 @@ fn t3_edit(ui: &mut Ui, value: &mut String, hint: Option<&str>) -> bool {
     if let Some(h) = hint {
         te = te.hint_text(h);
     }
-    ui.add(te).changed()
+    ui.add(te)
 }
 
 impl App {
@@ -3147,7 +3198,7 @@ impl App {
                     ui.label(
                         egui::RichText::new(value)
                             .family(theme::bold_family())
-                            .size(22.0)
+                            .size(18.0)
                             .color(theme::ink()),
                     );
                     ui.label(theme::t(sub, 11.0).color(theme::text_faint()));
@@ -3598,16 +3649,16 @@ impl App {
                         ui.spacing_mut().item_spacing.x = 16.0;
                         ui.spacing_mut().item_spacing.y = 10.0;
                         t3_field(ui, "date", 92.0, |ui| {
-                            t3_edit(ui, &mut self.log_date, Some("YYYY-MM-DD"));
+                            t3_edit(ui, &mut self.log_date, Some("YYYY-MM-DD"))
                         });
                         t3_field(ui, "start", 58.0, |ui| {
-                            t3_edit(ui, &mut self.log_start, Some("HH:MM"));
+                            t3_edit(ui, &mut self.log_start, Some("HH:MM"))
                         });
                         t3_field(ui, "end", 58.0, |ui| {
-                            t3_edit(ui, &mut self.log_end, Some("HH:MM"));
+                            t3_edit(ui, &mut self.log_end, Some("HH:MM"))
                         });
                         t3_field(ui, "or min", 52.0, |ui| {
-                            t3_edit(ui, &mut self.log_minutes, Some("min"));
+                            t3_edit(ui, &mut self.log_minutes, Some("min"))
                         });
                     });
                     ui.horizontal_wrapped(|ui| {
@@ -3792,13 +3843,11 @@ impl App {
                         Vec2::splat(26.0),
                     );
                     let edit_rect = del_rect.translate(Vec2::new(-28.0, 0.0));
-                    if hovered {
-                        if icon_btn_rect(ui, edit_rect, "pencil", false, "Edit period") {
-                            edit = Some(p.id);
-                        }
-                        if icon_btn_rect(ui, del_rect, "x", true, "Delete period") {
-                            delete = Some(p.id);
-                        }
+                    if icon_btn_rect_vis(ui, edit_rect, "pencil", false, "Edit period", hovered) {
+                        edit = Some(p.id);
+                    }
+                    if icon_btn_rect_vis(ui, del_rect, "x", true, "Delete period", hovered) {
+                        delete = Some(p.id);
                     }
                 }
                 ui.add_space(6.0);
@@ -3992,7 +4041,7 @@ impl App {
                                 .frame(false)
                                 .desired_width(f32::INFINITY)
                                 .font(theme::regular_font(13.0)),
-                        );
+                        )
                     });
                     t3_input_box(ui, 62.0, |ui| {
                         ui.add(
@@ -4000,7 +4049,7 @@ impl App {
                                 .frame(false)
                                 .desired_width(f32::INFINITY)
                                 .font(theme::regular_font(13.0)),
-                        );
+                        )
                     });
                     if btn_sm(ui, "Apply", BtnKind::Secondary) {
                         apply_size = true;
@@ -4110,13 +4159,11 @@ impl App {
                             Vec2::splat(26.0),
                         );
                         let ren_rect = del_rect.translate(Vec2::new(-28.0, 0.0));
-                        if hovered {
-                            if icon_btn_rect(ui, ren_rect, "pencil", false, "Rename") {
-                                rename = Some((c.id, c.name.clone()));
-                            }
-                            if icon_btn_rect(ui, del_rect, "x", true, "Delete") {
-                                delete = Some((c.id, c.name.clone()));
-                            }
+                        if icon_btn_rect_vis(ui, ren_rect, "pencil", false, "Rename", hovered) {
+                            rename = Some((c.id, c.name.clone()));
+                        }
+                        if icon_btn_rect_vis(ui, del_rect, "x", true, "Delete", hovered) {
+                            delete = Some((c.id, c.name.clone()));
                         }
                     }
                     ui.add_space(8.0);
