@@ -104,6 +104,13 @@ pub enum DialogKind {
     ConfirmDeleteCategory(i64),
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum T3Modal {
+    TimerSettings,
+    LogEntry,
+    Import,
+}
+
 pub struct App {
     pub db: Db,
     pub view: View,
@@ -173,6 +180,14 @@ pub struct App {
     pub tracker_editor: Option<i64>,
     pub tracker_menu: Option<(i64, Pos2)>,
     pub t3_group_menu: Option<(i64, Pos2)>,
+    pub t3_modal: Option<T3Modal>,
+    pub t3_cover_pop: bool,
+    pub t3_cover_quote: String,
+    pub t3_cover_preset: usize,
+    pub t3_cover_tex: Option<(usize, TextureHandle)>,
+    pub t3_export_open: bool,
+    pub t3_log_menu_open: bool,
+    pub summary_cats: Vec<(String, i64)>,
     pub task_menu: Option<(i64, Pos2)>,
     pub drag_task: Option<i64>,
     pub drag_target: Option<i64>,
@@ -283,6 +298,15 @@ impl App {
             "settings" => View::Settings,
             _ => View::Tasks,
         };
+        let t3_cover_quote = db.get_setting_or(
+            "ui_t3_cover_quote",
+            "stay in your lane,\nfinish the thing.",
+        );
+        let t3_cover_preset = db
+            .get_setting("ui_t3_cover_preset")
+            .and_then(|v| v.parse::<usize>().ok())
+            .unwrap_or(0)
+            % 3;
         let mut app = Self {
             db,
             view: initial_view,
@@ -351,6 +375,14 @@ impl App {
             tracker_editor: None,
             tracker_menu: None,
             t3_group_menu: None,
+            t3_modal: None,
+            t3_cover_pop: false,
+            t3_cover_quote,
+            t3_cover_preset,
+            t3_cover_tex: None,
+            t3_export_open: false,
+            t3_log_menu_open: false,
+            summary_cats: Vec::new(),
             task_menu: None,
             drag_task: None,
             drag_target: None,
@@ -492,6 +524,22 @@ impl App {
     pub fn reload_summary(&mut self) {
         self.summary = self.db.summary_range(self.summary_range).ok();
         self.months = self.db.months().unwrap_or_default();
+        let days = self.summary_range.unwrap_or(36500).max(1);
+        let rows = self.db.periods(days).unwrap_or_default();
+        let mut cats: Vec<(String, i64)> = Vec::new();
+        for p in rows {
+            let name = p
+                .category_name
+                .clone()
+                .unwrap_or_else(|| "Unallocated".into());
+            if let Some(e) = cats.iter_mut().find(|(n, _)| *n == name) {
+                e.1 += p.minutes;
+            } else {
+                cats.push((name, p.minutes));
+            }
+        }
+        cats.sort_by(|a, b| b.1.cmp(&a.1));
+        self.summary_cats = cats;
     }
 
     pub fn reload_heatmap(&mut self) {
@@ -1008,7 +1056,7 @@ impl App {
         self.frames += 1;
         self.update_title(ctx);
         if self.skin == theme::SkinId::T3 {
-            self.draw_t3(ctx);
+            self.draw_t3_v2(ctx);
             self.maybe_screenshot(ctx);
             return;
         }

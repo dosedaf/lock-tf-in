@@ -1,4 +1,5 @@
 //! The t3 skin: sidebar navigation, card-based content, Inter, flat dark surfaces.
+#![allow(dead_code)]
 //! Classic skin rendering stays in app.rs / views.rs.
 
 use std::time::{Duration, Instant};
@@ -226,12 +227,12 @@ fn btn_sized(
         theme::regular_family()
     };
     let text_color = match kind {
-        BtnKind::Primary => Color32::WHITE,
+        BtnKind::Primary => theme::on_accent(),
         BtnKind::Ghost => theme::text_muted(),
         BtnKind::Secondary => theme::ink(),
     };
     let text_color_hover = match kind {
-        BtnKind::Primary => Color32::WHITE,
+        BtnKind::Primary => theme::on_accent(),
         _ => theme::ink(),
     };
     let galley = ui
@@ -246,31 +247,13 @@ fn btn_sized(
         .ctx()
         .animate_bool_with_time(response.id.with("hov"), hover, 0.12);
     let (base_fill, hover_fill_col) = match kind {
-        BtnKind::Primary => (theme::accent(), theme::accent_hover()),
-        BtnKind::Secondary => (
-            Color32::from_rgba_unmultiplied(255, 255, 255, 8),
-            theme::hover_fill(),
-        ),
+        BtnKind::Primary => (theme::primary_btn(), theme::accent_hover()),
+        BtnKind::Secondary => (Color32::from_rgb(0x05, 0x05, 0x06), theme::hover_fill()),
         BtnKind::Ghost => (Color32::TRANSPARENT, theme::hover_fill()),
     };
     let fill = base_fill.lerp_to_gamma(hover_fill_col, t);
     let r = theme::skin().radius_sm;
     ui.painter().rect_filled(rect, r, fill);
-    if matches!(kind, BtnKind::Secondary) {
-        ui.painter().rect_stroke(
-            rect,
-            r,
-            Stroke::new(
-                1.0_f32,
-                if hover {
-                    theme::input_border()
-                } else {
-                    theme::border()
-                },
-            ),
-            StrokeKind::Inside,
-        );
-    }
     let color = if hover { text_color_hover } else { text_color };
     let total = galley.size().x + icon_w;
     let start_x = rect.center().x - total / 2.0;
@@ -371,13 +354,12 @@ pub fn chip(ui: &mut Ui, label: &str, color: Color32, soft: Color32) {
     );
 }
 
-/// Card frame: surface fill, 1px border, 8px radius.
+/// Card frame: flat surface, no border, no shadow, 12px radius.
 pub fn card(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
     let width = ui.available_width();
     egui::Frame::new()
         .fill(theme::surface())
-        .stroke(Stroke::new(1.0_f32, theme::border()))
-        .corner_radius(theme::skin().radius_md)
+        .corner_radius(12.0)
         .show(ui, |ui| {
             ui.set_width(width);
             ui.spacing_mut().item_spacing = Vec2::new(8.0, 0.0);
@@ -542,7 +524,7 @@ pub fn switch(ui: &mut Ui, on: &mut bool) -> bool {
     let fill = if *on {
         theme::accent()
     } else {
-        Color32::from_rgba_unmultiplied(255, 255, 255, 26)
+        Color32::from_rgba_unmultiplied(255, 255, 255, 36)
     };
     ui.painter().rect_filled(rect, 10.0, fill);
     let knob_x = if *on {
@@ -550,8 +532,9 @@ pub fn switch(ui: &mut Ui, on: &mut bool) -> bool {
     } else {
         rect.left() + 10.0
     };
+    let knob = if *on { theme::on_accent() } else { Color32::WHITE };
     ui.painter()
-        .circle_filled(Pos2::new(knob_x, rect.center().y), 8.0, Color32::WHITE);
+        .circle_filled(Pos2::new(knob_x, rect.center().y), 8.0, knob);
     if response.hovered() {
         ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
     }
@@ -572,13 +555,7 @@ pub fn seg(ui: &mut Ui, options: &[&str], current: usize) -> Option<usize> {
     ui.painter().rect_filled(
         rect,
         theme::skin().radius_sm,
-        Color32::from_rgba_unmultiplied(255, 255, 255, 10),
-    );
-    ui.painter().rect_stroke(
-        rect,
-        theme::skin().radius_sm,
-        Stroke::new(1.0_f32, theme::border()),
-        StrokeKind::Inside,
+        Color32::from_rgb(0x05, 0x05, 0x06),
     );
     let mut x = rect.left() + 2.0;
     for (i, (opt, _galley)) in options.iter().zip(galleys.iter()).enumerate() {
@@ -591,7 +568,7 @@ pub fn seg(ui: &mut Ui, options: &[&str], current: usize) -> Option<usize> {
             ui.painter().rect_filled(
                 seg_rect,
                 theme::skin().radius_xs,
-                Color32::from_rgba_unmultiplied(255, 255, 255, 26),
+                Color32::from_rgb(0x14, 0x14, 0x16),
             );
         } else if hover {
             ui.painter().rect_filled(
@@ -1150,7 +1127,7 @@ impl App {
         }
     }
 
-    fn t3_commit_add(&mut self) {
+    pub(crate) fn t3_commit_add(&mut self) {
         let text = self.add_text.trim().to_string();
         if text.is_empty() {
             return;
@@ -1164,7 +1141,7 @@ impl App {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn t3_task_row(
+    pub(crate) fn t3_task_row(
         &self,
         ui: &mut Ui,
         task: &Task,
@@ -1344,7 +1321,7 @@ impl App {
     }
 
     /// Inline task editor block; returns true when Save clicked.
-    fn t3_task_editor_inline(&mut self, ui: &mut Ui, _task: &Task) -> bool {
+    pub(crate) fn t3_task_editor_inline(&mut self, ui: &mut Ui, _task: &Task) -> bool {
         let mut save = false;
         let mut close = false;
         let width = ui.available_width();
@@ -1618,7 +1595,7 @@ impl App {
 
     // -------------------------------------------------------------- toast
 
-    fn t3_toast_window(&mut self, ctx: &egui::Context) {
+    pub(crate) fn t3_toast_window(&mut self, ctx: &egui::Context) {
         let Some(toast) = &self.toast else {
             return;
         };
@@ -1891,7 +1868,7 @@ fn t3_nav_item(
     response.clicked()
 }
 
-fn t3_text_input(
+pub(crate) fn t3_text_input(
     ui: &mut Ui,
     width: f32,
     value: &mut String,
@@ -1923,7 +1900,7 @@ fn t3_text_input(
     changed
 }
 
-fn t3_input_box(
+pub(crate) fn t3_input_box(
     ui: &mut Ui,
     width: f32,
     add: impl FnOnce(&mut Ui) -> egui::Response,
@@ -1963,13 +1940,13 @@ fn t3_input_box(
     resp
 }
 
-fn icon_btn_rect(ui: &mut Ui, rect: Rect, name: &str, danger: bool, tip: &str) -> bool {
+pub(crate) fn icon_btn_rect(ui: &mut Ui, rect: Rect, name: &str, danger: bool, tip: &str) -> bool {
     icon_btn_rect_vis(ui, rect, name, danger, tip, true)
 }
 
 /// Register the interaction even when the button is only shown on hover, so
 /// the row underneath does not lose its hover state and flicker.
-fn icon_btn_rect_vis(
+pub(crate) fn icon_btn_rect_vis(
     ui: &mut Ui,
     rect: Rect,
     name: &str,
@@ -2146,7 +2123,7 @@ impl App {
         }
     }
 
-    fn t3_group_card(&mut self, ui: &mut Ui, group: &TrackerGroup) {
+    pub(crate) fn t3_group_card(&mut self, ui: &mut Ui, group: &TrackerGroup) {
         ui.add_space(8.0);
         card(ui, |ui| {
             let width = ui.available_width();
@@ -2400,7 +2377,7 @@ impl App {
         });
     }
 
-    fn t3_commit_add_subject(&mut self, group_id: i64) {
+    pub(crate) fn t3_commit_add_subject(&mut self, group_id: i64) {
         let name = self.add_subject_text.trim().to_string();
         if name.is_empty() {
             self.add_subject_group = None;
@@ -2419,7 +2396,7 @@ impl App {
         }
     }
 
-    fn t3_subject_row(&mut self, ui: &mut Ui, group_id: i64, subject: &TrackerSubject) {
+    pub(crate) fn t3_subject_row(&mut self, ui: &mut Ui, group_id: i64, subject: &TrackerSubject) {
         let width = ui.available_width();
         let h = theme::skin().row_h;
         let (row, response) =
@@ -2775,7 +2752,7 @@ impl App {
         area.response.rect
     }
 
-    fn t3_task_menu_window(&mut self, ctx: &egui::Context) {
+    pub(crate) fn t3_task_menu_window(&mut self, ctx: &egui::Context) {
         let Some((id, pos)) = self.task_menu else {
             return;
         };
@@ -2837,7 +2814,7 @@ impl App {
         }
     }
 
-    fn t3_group_menu_window(&mut self, ctx: &egui::Context) {
+    pub(crate) fn t3_group_menu_window(&mut self, ctx: &egui::Context) {
         let Some((id, pos)) = self.t3_group_menu else {
             return;
         };
@@ -2912,7 +2889,7 @@ impl App {
         }
     }
 
-    fn t3_tracker_menu_window(&mut self, ctx: &egui::Context) {
+    pub(crate) fn t3_tracker_menu_window(&mut self, ctx: &egui::Context) {
         let Some((id, pos)) = self.tracker_menu else {
             return;
         };
@@ -3125,7 +3102,7 @@ fn cat_color(i: usize) -> Color32 {
     }
 }
 
-fn t3_field(
+pub(crate) fn t3_field(
     ui: &mut Ui,
     label: &str,
     width: f32,
@@ -3138,7 +3115,7 @@ fn t3_field(
     });
 }
 
-fn t3_edit(ui: &mut Ui, value: &mut String, hint: Option<&str>) -> egui::Response {
+pub(crate) fn t3_edit(ui: &mut Ui, value: &mut String, hint: Option<&str>) -> egui::Response {
     let mut te = egui::TextEdit::singleline(value)
         .desired_width(f32::INFINITY)
         .frame(false)
