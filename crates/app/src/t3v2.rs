@@ -108,6 +108,24 @@ fn auto_card<R>(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui) -> R) -> (R, 
     (resp.inner, resp.response.rect.height())
 }
 
+fn auto_card_pad<R>(
+    ui: &mut Ui,
+    width: f32,
+    pad: Margin,
+    add: impl FnOnce(&mut Ui) -> R,
+) -> (R, f32) {
+    let resp = egui::Frame::new()
+        .fill(theme::surface())
+        .corner_radius(12.0)
+        .inner_margin(pad)
+        .show(ui, |ui| {
+            ui.set_width((width - pad.left as f32 - pad.right as f32).max(10.0));
+            ui.spacing_mut().item_spacing = Vec2::new(8.0, 0.0);
+            add(ui)
+        });
+    (resp.inner, resp.response.rect.height())
+}
+
 fn paint_vgradient(painter: &egui::Painter, rect: Rect, top: Color32, bottom: Color32) {
     let mut mesh = Mesh::default();
     let idx = mesh.vertices.len() as u32;
@@ -151,8 +169,118 @@ fn paint_arc(
     painter.circle_filled(*pts.last().unwrap(), width / 2.0, color);
 }
 
-fn mini_icon_button(ui: &mut Ui, name: &str, tip: &str) -> bool {
-    let (rect, resp) = ui.allocate_exact_size(Vec2::new(27.0, 27.0), Sense::click());
+fn gear_button(ui: &mut Ui, rect: Rect) -> bool {
+    let resp = ui.interact(rect, hash_id("gear", rect), Sense::click());
+    let hover = resp.hovered();
+    if hover {
+        ui.painter()
+            .rect_filled(rect, 7.0, Color32::from_white_alpha(14));
+    }
+    t3::icon_at(
+        ui.painter(),
+        "gear",
+        rect.center(),
+        (rect.height() * 0.58).clamp(12.0, 20.0),
+        if hover {
+            theme::ink()
+        } else {
+            theme::text_faint()
+        },
+    );
+    if hover {
+        ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+    }
+    resp.on_hover_text("Timer settings").clicked()
+}
+
+fn scaled_btn(
+    ui: &mut Ui,
+    label: &str,
+    primary: bool,
+    icon: Option<&str>,
+    width: Option<f32>,
+    scale: f32,
+) -> bool {
+    let scale = scale.clamp(1.0, 1.55);
+    let size = 13.0 * scale;
+    let height = 30.0 * scale;
+    let pad = 12.0 * scale;
+    let family = if primary {
+        theme::medium_family()
+    } else {
+        theme::regular_family()
+    };
+    let text_color = if primary {
+        theme::on_accent()
+    } else {
+        theme::ink()
+    };
+    let galley = ui.painter().layout_no_wrap(
+        label.to_owned(),
+        FontId::new(size, family.clone()),
+        text_color,
+    );
+    let icon_w = if icon.is_some() {
+        14.0 * scale + 6.0 * scale
+    } else {
+        0.0
+    };
+    let w = width.unwrap_or((galley.size().x + icon_w + pad * 2.0).max(height));
+    let (rect, response) = ui.allocate_exact_size(Vec2::new(w, height), Sense::click());
+    let hover = response.hovered();
+    let t = ui
+        .ctx()
+        .animate_bool_with_time(response.id.with("hov"), hover, 0.12);
+    let base = if primary {
+        theme::primary_btn()
+    } else {
+        Color32::from_rgb(0x05, 0x05, 0x06)
+    };
+    let hov = if primary {
+        theme::accent_hover()
+    } else {
+        Color32::from_rgb(0x0e, 0x0e, 0x10)
+    };
+    ui.painter()
+        .rect_filled(rect, 7.0, base.lerp_to_gamma(hov, t));
+    if primary && hover {
+        ui.painter().rect_filled(
+            rect.expand(2.0),
+            9.0,
+            Color32::from_white_alpha(10),
+        );
+    }
+    let total = galley.size().x + icon_w;
+    let sx = rect.center().x - total / 2.0;
+    if let Some(name) = icon {
+        t3::icon_at(
+            ui.painter(),
+            name,
+            Pos2::new(sx + 7.0 * scale, rect.center().y),
+            14.0 * scale,
+            text_color,
+        );
+    }
+    let galley = ui.painter().layout_no_wrap(
+        label.to_owned(),
+        FontId::new(size, family),
+        text_color,
+    );
+    ui.painter().galley(
+        Pos2::new(sx + icon_w, rect.center().y - galley.size().y / 2.0),
+        galley,
+        text_color,
+    );
+    if hover {
+        ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+    }
+    response.clicked()
+}
+
+fn scaled_icon_btn(ui: &mut Ui, name: &str, tip: &str, scale: f32) -> bool {
+    let scale = scale.clamp(1.0, 1.55);
+    let sz = 27.0 * scale;
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(sz, sz), Sense::click());
     let hover = resp.hovered();
     let fill = if hover {
         Color32::from_rgb(0x0e, 0x0e, 0x10)
@@ -164,7 +292,7 @@ fn mini_icon_button(ui: &mut Ui, name: &str, tip: &str) -> bool {
         ui.painter(),
         name,
         rect.center(),
-        11.0,
+        11.0 * scale,
         if hover {
             theme::ink()
         } else {
@@ -175,29 +303,6 @@ fn mini_icon_button(ui: &mut Ui, name: &str, tip: &str) -> bool {
         ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
     }
     resp.on_hover_text(tip.to_owned()).clicked()
-}
-
-fn gear_button(ui: &mut Ui, rect: Rect) -> bool {
-    let resp = ui.interact(rect, hash_id("gear", rect), Sense::click());
-    let hover = resp.hovered();
-    if hover {
-        ui.painter().rect_filled(rect, 7.0, Color32::from_white_alpha(14));
-    }
-    t3::icon_at(
-        ui.painter(),
-        "gear",
-        rect.center(),
-        14.0,
-        if hover {
-            theme::ink()
-        } else {
-            theme::text_faint()
-        },
-    );
-    if hover {
-        ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
-    }
-    resp.on_hover_text("Timer settings").clicked()
 }
 
 fn flat_input(ui: &mut Ui, width: f32, value: &mut String, hint: &str) -> egui::Response {
@@ -456,8 +561,8 @@ impl App {
     fn v2_tasks(&mut self, ui: &mut Ui) {
         let w = ui.available_width();
         let h = ui.available_height();
-        let right_w = if w >= 680.0 {
-            300.0
+        let right_w = if w >= 700.0 {
+            (w * 0.30).clamp(300.0, 360.0)
         } else {
             (w * 0.36).clamp(210.0, 300.0)
         };
@@ -486,49 +591,108 @@ impl App {
                 |ui| {
                     ui.set_width(left_w);
                     ui.spacing_mut().item_spacing = Vec2::new(0.0, 0.0);
-                    let (_, hero_h) = auto_card(ui, left_w, |ui| {
+                    let hero_scale = (left_w / 526.0).clamp(1.0, 1.55);
+                    let hero_pad = Margin {
+                        left: (16.0 * hero_scale).round().clamp(12.0, 28.0) as i8,
+                        right: (16.0 * hero_scale).round().clamp(12.0, 28.0) as i8,
+                        top: (12.0 * hero_scale).round().clamp(10.0, 24.0) as i8,
+                        bottom: (12.0 * hero_scale).round().clamp(10.0, 24.0) as i8,
+                    };
+                    let (_, hero_h) = auto_card_pad(ui, left_w, hero_pad, |ui| {
                         // header row
+                        let head_h = 18.0 * hero_scale;
                         let row_w = ui.available_width();
                         let (hr, _) =
-                            ui.allocate_exact_size(Vec2::new(row_w, 18.0), Sense::hover());
-                        paint_micro(ui.painter(), hr.left(), hr.center().y, "FOCUS", theme::text_faint());
+                            ui.allocate_exact_size(Vec2::new(row_w, head_h), Sense::hover());
+                        let label_font = FontId::new(9.5 * hero_scale, theme::bold_family());
+                        let label_w =
+                            tracked_width(ui.painter(), "FOCUS", &label_font, 1.4 * hero_scale);
+                        paint_tracked(
+                            ui.painter(),
+                            hr.left(),
+                            hr.center().y,
+                            "FOCUS",
+                            label_font,
+                            theme::text_faint(),
+                            1.4 * hero_scale,
+                        );
+                        let _ = label_w;
+                        let gear_sz = 24.0 * hero_scale;
                         let gear_rect = Rect::from_center_size(
-                            Pos2::new(hr.right() - 12.0, hr.center().y),
-                            Vec2::splat(24.0),
+                            Pos2::new(hr.right() - gear_sz / 2.0, hr.center().y),
+                            Vec2::splat(gear_sz),
                         );
                         if gear_button(ui, gear_rect) {
                             open_settings = true;
                         }
-                        ui.add_space(4.0);
-                        // hero row: clock + controls | ring
-                        let row_h = 106.0;
-                        let (rrect, _) =
-                            ui.allocate_exact_size(Vec2::new(ui.available_width(), row_h), Sense::hover());
-                        let ring_size = 110.0_f32.min(row_h);
+                        ui.add_space(4.0 * hero_scale);
+                        // hero row: clock + controls on the left, ring on the right
+                        let ring_size = (110.0 * hero_scale).clamp(110.0, 190.0);
+                        let clock_size = (54.0 * hero_scale).clamp(54.0, 90.0);
+                        let clock = fmt_mmss(self.remaining_ms());
+                        let avail_w = ui.available_width();
+                        let left_max_w = (avail_w - ring_size - 20.0 * hero_scale).max(80.0);
+                        let mut clock_size_fit = clock_size;
+                        loop {
+                            let g = ui.painter().layout_no_wrap(
+                                clock.clone(),
+                                FontId::new(clock_size_fit, theme::bold_family()),
+                                theme::ink(),
+                            );
+                            if g.size().x <= left_max_w - 2.0 || clock_size_fit <= 24.0 {
+                                break;
+                            }
+                            clock_size_fit -= 2.0;
+                        }
+                        let btn_h = (30.0 * hero_scale).clamp(30.0, 46.0);
+                        let row_h = ring_size.max(clock_size_fit * 1.3 + 12.0 * hero_scale + btn_h);
+                        let (rrect, _) = ui.allocate_exact_size(
+                            Vec2::new(avail_w, row_h),
+                            Sense::hover(),
+                        );
                         let ring_rect = Rect::from_center_size(
                             Pos2::new(rrect.right() - ring_size / 2.0, rrect.center().y),
                             Vec2::splat(ring_size),
                         );
-                        // left content area
+                        // faint silver radial light behind the ring, clipped to the ring area
+                        let c = ring_rect.center();
+                        let r = ring_size / 2.0 - 5.0 * hero_scale;
+                        {
+                            let gp = ui
+                                .painter()
+                                .with_clip_rect(ring_rect.expand(8.0 * hero_scale));
+                            for (extra, a) in [
+                                (34.0 * hero_scale, 4u8),
+                                (22.0 * hero_scale, 6),
+                                (12.0 * hero_scale, 8),
+                                (4.0 * hero_scale, 10),
+                            ] {
+                                let rad = (ring_size / 2.0 - 2.0).min(r + extra);
+                                gp.circle_filled(c, rad, Color32::from_white_alpha(a));
+                            }
+                        }
+                        // left content
                         let left_rect = Rect::from_min_max(
                             rrect.min,
-                            Pos2::new(rrect.right() - ring_size - 18.0, rrect.bottom()),
+                            Pos2::new(
+                                rrect.right() - ring_size - 20.0 * hero_scale,
+                                rrect.bottom(),
+                            ),
                         );
                         let mut child = ui.new_child(
                             egui::UiBuilder::new()
                                 .max_rect(left_rect)
                                 .layout(Layout::top_down(Align::Min)),
                         );
-                        child.spacing_mut().item_spacing = Vec2::new(0.0, 10.0);
-                        let clock = fmt_mmss(self.remaining_ms());
+                        child.spacing_mut().item_spacing = Vec2::new(0.0, 10.0 * hero_scale);
                         child.label(
                             egui::RichText::new(clock)
                                 .family(theme::bold_family())
-                                .size(54.0)
+                                .size(clock_size_fit)
                                 .color(theme::ink()),
                         );
                         child.horizontal(|ui| {
-                            ui.spacing_mut().item_spacing.x = 5.0;
+                            ui.spacing_mut().item_spacing.x = 5.0 * hero_scale;
                             let running = self.pomo.running;
                             let ended = self.pomo.ended;
                             let (label, icon_name) = if running {
@@ -538,7 +702,14 @@ impl App {
                             } else {
                                 ("Start", "play")
                             };
-                            if t3::btn(ui, label, BtnKind::Primary, Some(icon_name)) {
+                            if scaled_btn(
+                                ui,
+                                label,
+                                true,
+                                Some(icon_name),
+                                Some((102.0 * hero_scale).clamp(102.0, 150.0)),
+                                hero_scale,
+                            ) {
                                 let action = if running {
                                     PomoAction::Pause
                                 } else {
@@ -548,24 +719,22 @@ impl App {
                                 self.reload_timer();
                                 self.reload_tasks();
                             }
-                            if mini_icon_button(ui, "reset", "Reset") {
+                            if scaled_icon_btn(ui, "reset", "Reset", hero_scale) {
                                 let _ = self.db.pomo_action(PomoAction::Reset);
                                 self.reload_timer();
                             }
-                            if mini_icon_button(ui, "skip", "Skip") {
+                            if scaled_icon_btn(ui, "skip", "Skip", hero_scale) {
                                 let _ = self.db.pomo_action(PomoAction::Skip);
                                 self.reload_timer();
                             }
                         });
-                        // ring with faint silver radial light behind (Tonal 02)
-                        let c = ring_rect.center();
-                        let r = ring_size / 2.0 - 5.0;
-                        for (rad, a) in [(r + 46.0, 4u8), (r + 30.0, 6), (r + 16.0, 8), (r + 5.0, 10)] {
-                            ui.painter()
-                                .circle_filled(c, rad.min(ring_size * 0.95), Color32::from_white_alpha(a));
-                        }
-                        ui.painter()
-                            .circle_stroke(c, r, Stroke::new(5.0_f32, Color32::from_white_alpha(18)));
+                        // ring
+                        let stroke = 5.0 * hero_scale;
+                        ui.painter().circle_stroke(
+                            c,
+                            r,
+                            Stroke::new(stroke, Color32::from_white_alpha(18)),
+                        );
                         let today = self.pomo.today_focused_min.max(0) as f32;
                         let frac = (today / 480.0).clamp(0.0, 1.0);
                         paint_arc(
@@ -575,21 +744,34 @@ impl App {
                             -std::f32::consts::FRAC_PI_2,
                             frac * std::f32::consts::TAU,
                             Color32::WHITE,
-                            5.0,
+                            stroke,
                         );
                         let v = views::fmt_hm(self.pomo.today_focused_min);
+                        let mut val_size = ring_size * 0.145;
+                        let inner_max = (r - stroke - 4.0) * 2.0 * 0.78;
+                        loop {
+                            let g = ui.painter().layout_no_wrap(
+                                v.clone(),
+                                FontId::new(val_size, theme::bold_family()),
+                                theme::ink(),
+                            );
+                            if g.size().x <= inner_max || val_size <= 9.0 {
+                                break;
+                            }
+                            val_size -= 1.0;
+                        }
                         ui.painter().text(
-                            Pos2::new(c.x, c.y - 7.0),
+                            Pos2::new(c.x, c.y - ring_size * 0.06),
                             Align2::CENTER_CENTER,
                             v,
-                            FontId::new(16.0, theme::bold_family()),
+                            FontId::new(val_size, theme::bold_family()),
                             theme::ink(),
                         );
                         ui.painter().text(
-                            Pos2::new(c.x, c.y + 9.0),
+                            Pos2::new(c.x, c.y + ring_size * 0.085),
                             Align2::CENTER_CENTER,
                             "today",
-                            FontId::new(9.0, theme::regular_family()),
+                            FontId::new((ring_size * 0.082).max(9.0), theme::regular_family()),
                             theme::text_faint(),
                         );
                     });
@@ -881,6 +1063,12 @@ impl App {
     }
 
     fn v2_cover_card(&mut self, ui: &mut Ui, w: f32, h: f32) {
+        let cscale = (w / 526.0).clamp(1.0, 1.55);
+        let quote_size = (w * 0.0475).clamp(25.0, 42.0).min((h * 0.145).max(22.0));
+        let pad = (quote_size * 0.85).clamp(20.0, 34.0);
+        let hint_size = (9.5 * (quote_size / 25.0)).clamp(9.5, 13.0);
+        let strip_h = (42.0 * (quote_size / 25.0).powf(0.7)).clamp(42.0, 62.0);
+        let pencil_sz = (28.0 * (quote_size / 25.0)).clamp(28.0, 36.0);
         let (rect, _) = ui.allocate_exact_size(Vec2::new(w, h), Sense::hover());
         ui.painter().rect_filled(rect, 12.0, theme::surface());
         // texture
@@ -915,29 +1103,37 @@ impl App {
             self.t3_cover_quote.clone()
         };
         let content_rect = Rect::from_min_max(
-            Pos2::new(rect.left() + 20.0, rect.top() + 20.0),
-            Pos2::new(rect.right() - 16.0, rect.bottom() - 52.0),
+            Pos2::new(rect.left() + pad, rect.top() + pad),
+            Pos2::new(rect.right() - pad * 0.8, rect.bottom() - strip_h - 10.0),
         );
         let clipped = ui.painter().with_clip_rect(content_rect);
         let galley = clipped.layout(
             quote,
-            FontId::new(25.0, theme::bold_family()),
+            FontId::new(quote_size, theme::bold_family()),
             Color32::from_rgb(0xf7, 0xf8, 0xfb),
-            (content_rect.width() - 16.0).max(60.0),
+            (content_rect.width() - pencil_sz - 4.0).max(60.0),
         );
-        clipped.galley(Pos2::new(content_rect.left(), content_rect.top()), galley.clone(), Color32::WHITE);
-        let hint_y = (content_rect.top() + galley.size().y + 10.0).min(content_rect.bottom() - 12.0);
-        paint_micro(
+        clipped.galley(
+            Pos2::new(content_rect.left(), content_rect.top()),
+            galley.clone(),
+            Color32::WHITE,
+        );
+        let hint_y = (content_rect.top() + galley.size().y + 10.0 * cscale)
+            .min(content_rect.bottom() - 10.0);
+        let hint_font = FontId::new(hint_size, theme::bold_family());
+        paint_tracked(
             &clipped,
             content_rect.left(),
             hint_y + 4.0,
             "TAP TO SET A COVER & QUOTE",
+            hint_font,
             Color32::from_rgba_unmultiplied(241, 243, 247, 115),
+            1.4 * (hint_size / 9.5),
         );
         // pencil button
         let pencil_rect = Rect::from_center_size(
-            Pos2::new(rect.right() - 26.0, rect.top() + 26.0),
-            Vec2::splat(28.0),
+            Pos2::new(rect.right() - 16.0 - pencil_sz / 2.0, rect.top() + 14.0 + pencil_sz / 2.0),
+            Vec2::splat(pencil_sz),
         );
         let p_resp = ui.interact(pencil_rect, ui.id().with("t3v2-cover-pencil"), Sense::click());
         let p_hover = p_resp.hovered() || self.t3_cover_pop;
@@ -954,7 +1150,7 @@ impl App {
             ui.painter(),
             "pencil",
             pencil_rect.center(),
-            13.0,
+            pencil_sz * 0.46,
             Color32::from_rgba_unmultiplied(241, 243, 247, 190),
         );
         if p_hover {
@@ -963,7 +1159,6 @@ impl App {
         let pill_toggle = p_resp.clicked();
 
         // bottom frosted strip with editable day note
-        let strip_h = 42.0;
         let strip = Rect::from_min_max(
             Pos2::new(rect.left(), rect.bottom() - strip_h),
             rect.right_bottom(),
@@ -973,9 +1168,10 @@ impl App {
             [strip.left_top(), strip.right_top()],
             Stroke::new(1.0_f32, Color32::from_white_alpha(20)),
         );
+        let note_pad = 18.0 * cscale;
         let note_rect = Rect::from_min_max(
-            Pos2::new(strip.left() + 18.0, strip.top() + 8.0),
-            Pos2::new(strip.right() - 12.0, strip.bottom() - 8.0),
+            Pos2::new(strip.left() + note_pad, strip.top() + strip_h * 0.18),
+            Pos2::new(strip.right() - note_pad * 0.7, strip.bottom() - strip_h * 0.18),
         );
         let mut child = ui.new_child(
             egui::UiBuilder::new()
@@ -987,7 +1183,7 @@ impl App {
                 .hint_text("one goal. lock in.")
                 .desired_width(note_rect.width())
                 .frame(false)
-                .font(theme::regular_font(12.5)),
+                .font(theme::regular_font((12.5 * cscale).clamp(12.5, 16.0))),
         );
         if edit.changed() {
             self.note_dirty = true;
@@ -1003,7 +1199,7 @@ impl App {
             let ctx = ui.ctx().clone();
             let pop_pos = Pos2::new(
                 (rect.right() - 248.0).max(ctx.screen_rect().left() + 8.0),
-                rect.top() + 46.0,
+                pencil_rect.bottom() + 8.0,
             );
             let area = egui::Area::new(egui::Id::new("t3v2-cover-pop"))
                 .order(egui::Order::Foreground)
@@ -1468,24 +1664,22 @@ impl App {
     fn v2_timer(&mut self, ui: &mut Ui) {
         let w = ui.available_width();
         let h = ui.available_height();
+        let scale = (w / 840.0).min(h / 490.0).clamp(1.0, 1.6);
         let (rect, _) = ui.allocate_exact_size(Vec2::new(w, h), Sense::hover());
+        let pad = (20.0 * scale).clamp(20.0, 32.0);
         card_rect(
             ui,
             rect,
-            Margin {
-                left: 24,
-                right: 24,
-                top: 20,
-                bottom: 20,
-            },
+            Margin::symmetric(pad as i8, pad as i8),
             |ui| {
                 let inner = Rect::from_min_max(
-                    Pos2::new(rect.left() + 24.0, rect.top() + 20.0),
-                    Pos2::new(rect.right() - 24.0, rect.bottom() - 20.0),
+                    Pos2::new(rect.left() + pad, rect.top() + pad),
+                    Pos2::new(rect.right() - pad, rect.bottom() - pad),
                 );
+                let gear_sz = 26.0 * scale;
                 let gear_rect = Rect::from_center_size(
-                    Pos2::new(inner.right() - 12.0, inner.top() + 12.0),
-                    Vec2::splat(26.0),
+                    Pos2::new(inner.right() - gear_sz / 2.0, inner.top() + gear_sz / 2.0),
+                    Vec2::splat(gear_sz),
                 );
                 if gear_button(ui, gear_rect) {
                     self.t3_modal = Some(T3Modal::TimerSettings);
@@ -1496,48 +1690,45 @@ impl App {
                 }
                 let cx = inner.center().x;
                 let cy = inner.center().y;
-                // content block ~ 200 high centered
-                let block_h = 190.0;
-                let top = cy - block_h / 2.0;
-                let flabel_font = FontId::new(9.5, theme::bold_family());
-                let flabel_w = tracked_width(ui.painter(), "FOCUS", &flabel_font, 1.4);
+                let label_y = cy - 89.0 * scale;
+                let clock_y = cy - 37.0 * scale;
+                let bar_y = cy + 23.0 * scale;
+                let btn_y = cy + 67.0 * scale;
+                let label_font = FontId::new(9.5 * scale, theme::bold_family());
+                let label_w = tracked_width(ui.painter(), "FOCUS", &label_font, 1.4 * scale);
                 paint_tracked(
                     ui.painter(),
-                    cx - flabel_w / 2.0,
-                    top + 6.0,
+                    cx - label_w / 2.0,
+                    label_y,
                     "FOCUS",
-                    flabel_font,
+                    label_font,
                     theme::text_faint(),
-                    1.4,
+                    1.4 * scale,
                 );
                 ui.painter().text(
-                    Pos2::new(cx, top + 58.0),
+                    Pos2::new(cx, clock_y),
                     Align2::CENTER_CENTER,
                     fmt_mmss(self.remaining_ms()),
-                    FontId::new(84.0, theme::bold_family()),
+                    FontId::new(84.0 * scale, theme::bold_family()),
                     theme::ink(),
                 );
-                // progress line
-                let bar_w = 280.0_f32.min(inner.width() * 0.64).max(120.0);
-                let bar = Rect::from_center_size(
-                    Pos2::new(cx, top + 118.0),
-                    Vec2::new(bar_w, 2.0),
-                );
+                let bar_w = (280.0 * scale).min(inner.width() * 0.64).max(120.0);
+                let bar_h = (2.0 * scale).clamp(2.0, 3.0);
+                let bar = Rect::from_center_size(Pos2::new(cx, bar_y), Vec2::new(bar_w, bar_h));
                 ui.painter()
-                    .rect_filled(bar, 1.0, Color32::from_white_alpha(18));
+                    .rect_filled(bar, bar_h / 2.0, Color32::from_white_alpha(18));
                 let dur = self.pomo.duration_min.max(1) as f32;
                 let elapsed = ((dur * 60_000.0 - self.remaining_ms() as f32) / (dur * 60_000.0))
                     .clamp(0.0, 1.0);
                 if elapsed > 0.0 {
-                    let fill = Rect::from_min_size(bar.min, Vec2::new(bar.width() * elapsed, 2.0));
-                    ui.painter().rect_filled(fill, 1.0, Color32::WHITE);
+                    let fill = Rect::from_min_size(bar.min, Vec2::new(bar.width() * elapsed, bar_h));
+                    ui.painter().rect_filled(fill, bar_h / 2.0, Color32::WHITE);
                     ui.painter().rect_filled(
-                        fill.expand2(Vec2::new(0.0, 2.0)),
+                        fill.expand2(Vec2::new(0.0, 2.0 * scale)),
                         3.0,
                         Color32::from_white_alpha(12),
                     );
                 }
-                // controls row centered
                 let running = self.pomo.running;
                 let ended = self.pomo.ended;
                 let (label, icon_name) = if running {
@@ -1547,17 +1738,21 @@ impl App {
                 } else {
                     ("Start", "play")
                 };
-                let buttons_w = 102.0 + 32.0 + 32.0 + 14.0;
+                let primary_w = (102.0 * scale).clamp(102.0, 160.0);
+                let btn_h = (30.0 * scale).clamp(30.0, 46.0);
+                let btn_sz = (27.0 * scale).clamp(27.0, 42.0);
+                let gaps = 7.0 * scale * 2.0;
+                let buttons_w = primary_w + btn_sz * 2.0 + gaps;
                 let mut child = ui.new_child(
                     egui::UiBuilder::new()
                         .max_rect(Rect::from_center_size(
-                            Pos2::new(cx, top + 162.0),
-                            Vec2::new(buttons_w + 20.0, 36.0),
+                            Pos2::new(cx, btn_y),
+                            Vec2::new(buttons_w + 20.0, btn_h + 6.0),
                         ))
                         .layout(Layout::left_to_right(Align::Center)),
                 );
-                child.spacing_mut().item_spacing.x = 7.0;
-                if t3::btn_w(&mut child, label, BtnKind::Primary, Some(icon_name), 102.0) {
+                child.spacing_mut().item_spacing.x = 7.0 * scale;
+                if scaled_btn(&mut child, label, true, Some(icon_name), Some(primary_w), scale) {
                     let action = if running {
                         PomoAction::Pause
                     } else {
@@ -1567,11 +1762,11 @@ impl App {
                     self.reload_timer();
                     self.reload_tasks();
                 }
-                if mini_icon_button(&mut child, "reset", "Reset") {
+                if scaled_icon_btn(&mut child, "reset", "Reset", scale) {
                     let _ = self.db.pomo_action(PomoAction::Reset);
                     self.reload_timer();
                 }
-                if mini_icon_button(&mut child, "skip", "Skip") {
+                if scaled_icon_btn(&mut child, "skip", "Skip", scale) {
                     let _ = self.db.pomo_action(PomoAction::Skip);
                     self.reload_timer();
                 }
