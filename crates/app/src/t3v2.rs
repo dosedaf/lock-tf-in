@@ -795,7 +795,7 @@ impl App {
                         }
                         ui.add_space(4.0 * hero_scale);
                         // hero row: clock + controls on the left, Orbital ring on the right
-                        let ring_size = (102.0 * hero_scale).clamp(102.0, 178.0);
+                        let ring_size = (88.0 * hero_scale).clamp(88.0, 126.0);
                         let clock_size = (54.0 * hero_scale).clamp(54.0, 90.0);
                         let clock = fmt_mmss(self.remaining_ms());
                         let avail_w = ui.available_width();
@@ -890,9 +890,9 @@ impl App {
                             frac,
                             &views::fmt_hm(self.pomo.today_focused_min),
                             "TODAY",
-                            ring_size * 0.158,
-                            (ring_size * 0.0735).max(7.5),
-                            1.4 * (ring_size / 102.0),
+                            ring_size * 0.162,
+                            (ring_size * 0.074).max(7.0),
+                            1.4 * (ring_size / 88.0),
                             time,
                         );
                     });
@@ -1822,9 +1822,9 @@ impl App {
                 }
                 let cx = inner.center().x;
                 let cy = inner.center().y;
-                let ring_size = (inner.height() * 0.60)
-                    .min(inner.width() * 0.52)
-                    .clamp(170.0, 340.0);
+                let ring_size = (inner.height() * 0.46)
+                    .min(inner.width() * 0.40)
+                    .clamp(140.0, 240.0);
                 let btn_h = (30.0 * scale).clamp(30.0, 46.0);
                 let gap_below = 20.0 * scale;
                 let total_h = ring_size + gap_below + btn_h;
