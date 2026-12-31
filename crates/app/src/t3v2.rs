@@ -169,6 +169,174 @@ fn paint_arc(
     painter.circle_filled(*pts.last().unwrap(), width / 2.0, color);
 }
 
+fn paint_gradient_arc(
+    painter: &egui::Painter,
+    center: Pos2,
+    radius: f32,
+    start: f32,
+    sweep: f32,
+    width: f32,
+    c0: Color32,
+    c1: Color32,
+) {
+    if sweep.abs() < 0.0001 {
+        return;
+    }
+    let n = ((sweep.abs() * radius / 4.0).ceil() as usize).clamp(10, 96);
+    let mut prev = Pos2::new(
+        center.x + radius * start.cos(),
+        center.y + radius * start.sin(),
+    );
+    for i in 1..=n {
+        let t = i as f32 / n as f32;
+        let a = start + sweep * t;
+        let pos = Pos2::new(center.x + radius * a.cos(), center.y + radius * a.sin());
+        let color = c0.lerp_to_gamma(c1, t);
+        painter.line_segment([prev, pos], Stroke::new(width, color));
+        painter.circle_filled(pos, width / 2.0, color);
+        prev = pos;
+    }
+    painter.circle_filled(
+        Pos2::new(center.x + radius * start.cos(), center.y + radius * start.sin()),
+        width / 2.0,
+        c0,
+    );
+    let end_a = start + sweep;
+    painter.circle_filled(
+        Pos2::new(center.x + radius * end_a.cos(), center.y + radius * end_a.sin()),
+        width / 2.0,
+        c1,
+    );
+}
+
+/// The Orbital ring: gradient progress arc with end node, hairline inner ring,
+/// soft glow and a slow orbiting sheen. Used on the Focus and Timer cards.
+#[allow(clippy::too_many_arguments)]
+fn draw_orbital_ring(
+    painter: &egui::Painter,
+    center: Pos2,
+    size: f32,
+    frac: f32,
+    main: &str,
+    sub: &str,
+    main_font: f32,
+    sub_font: f32,
+    tracking: f32,
+    time: f32,
+) {
+    let frac = frac.clamp(0.0, 1.0);
+    let r = size * 0.41;
+    let inner_r = size * 0.34;
+    let stroke = size * 0.05;
+    let start = -std::f32::consts::FRAC_PI_2;
+    // soft glow clipped around the ring
+    {
+        let clip = Rect::from_center_size(center, Vec2::splat(size * 1.08));
+        let gp = painter.with_clip_rect(clip);
+        for (extra, a) in [
+            (size * 0.20, 4u8),
+            (size * 0.14, 6),
+            (size * 0.08, 8),
+            (size * 0.03, 10),
+        ] {
+            gp.circle_filled(center, r + extra, Color32::from_white_alpha(a));
+        }
+    }
+    // track + inner hairline
+    painter.circle_stroke(center, r, Stroke::new(stroke, Color32::from_white_alpha(18)));
+    painter.circle_stroke(
+        center,
+        inner_r,
+        Stroke::new((size * 0.01).max(1.0), Color32::from_white_alpha(13)),
+    );
+    // slow orbiting sheen
+    let sheen_angle = start + time * (std::f32::consts::TAU / 13.0);
+    paint_arc(
+        painter,
+        center,
+        r,
+        sheen_angle,
+        std::f32::consts::TAU * 0.13,
+        Color32::from_white_alpha(28),
+        stroke * 0.9,
+    );
+    paint_arc(
+        painter,
+        center,
+        r,
+        sheen_angle - std::f32::consts::TAU * 0.04,
+        std::f32::consts::TAU * 0.20,
+        Color32::from_white_alpha(11),
+        stroke * 1.25,
+    );
+    // progress arc with faint halo
+    let sweep = frac * std::f32::consts::TAU;
+    if sweep > 0.001 {
+        paint_arc(
+            painter,
+            center,
+            r,
+            start,
+            sweep,
+            Color32::from_white_alpha(18),
+            stroke + size * 0.035,
+        );
+        paint_gradient_arc(
+            painter,
+            center,
+            r,
+            start,
+            sweep,
+            stroke,
+            Color32::WHITE,
+            Color32::from_rgb(0x9e, 0xa3, 0xaf),
+        );
+        // end node
+        let end_a = start + sweep;
+        let node = Pos2::new(center.x + r * end_a.cos(), center.y + r * end_a.sin());
+        let pulse = 0.5 + 0.5 * (time * 2.2).sin();
+        let halo = Pos2::new(center.x + r * end_a.cos(), center.y + r * end_a.sin());
+        painter.circle_filled(
+            halo,
+            size * 0.06,
+            Color32::from_white_alpha((26.0 + 18.0 * pulse) as u8),
+        );
+        painter.circle_filled(node, size * 0.026, Color32::from_rgb(0xf3, 0xf4, 0xf8));
+    }
+    // center text (auto-fit inside the inner circle)
+    let mut fs = main_font;
+    let max_w = inner_r * 2.0 * 0.78;
+    loop {
+        let g = painter.layout_no_wrap(
+            main.to_owned(),
+            FontId::new(fs, theme::bold_family()),
+            theme::ink(),
+        );
+        if g.size().x <= max_w || fs <= 9.0 {
+            break;
+        }
+        fs -= 1.0;
+    }
+    painter.text(
+        Pos2::new(center.x, center.y - size * 0.06),
+        Align2::CENTER_CENTER,
+        main,
+        FontId::new(fs, theme::bold_family()),
+        theme::ink(),
+    );
+    let sub_font_id = FontId::new(sub_font, theme::bold_family());
+    let sw = tracked_width(painter, sub, &sub_font_id, tracking);
+    paint_tracked(
+        painter,
+        center.x - sw / 2.0,
+        center.y + size * 0.115,
+        sub,
+        sub_font_id,
+        theme::text_faint(),
+        tracking,
+    );
+}
+
 fn gear_button(ui: &mut Ui, rect: Rect) -> bool {
     let resp = ui.interact(rect, hash_id("gear", rect), Sense::click());
     let hover = resp.hovered();
@@ -626,8 +794,8 @@ impl App {
                             open_settings = true;
                         }
                         ui.add_space(4.0 * hero_scale);
-                        // hero row: clock + controls on the left, ring on the right
-                        let ring_size = (110.0 * hero_scale).clamp(110.0, 190.0);
+                        // hero row: clock + controls on the left, Orbital ring on the right
+                        let ring_size = (102.0 * hero_scale).clamp(102.0, 178.0);
                         let clock_size = (54.0 * hero_scale).clamp(54.0, 90.0);
                         let clock = fmt_mmss(self.remaining_ms());
                         let avail_w = ui.available_width();
@@ -654,24 +822,8 @@ impl App {
                             Pos2::new(rrect.right() - ring_size / 2.0, rrect.center().y),
                             Vec2::splat(ring_size),
                         );
-                        // faint silver radial light behind the ring, clipped to the ring area
+                        // faint silver radial light behind the ring + orbital ring
                         let c = ring_rect.center();
-                        let r = ring_size / 2.0 - 5.0 * hero_scale;
-                        {
-                            let gp = ui
-                                .painter()
-                                .with_clip_rect(ring_rect.expand(8.0 * hero_scale));
-                            for (extra, a) in [
-                                (34.0 * hero_scale, 4u8),
-                                (22.0 * hero_scale, 6),
-                                (12.0 * hero_scale, 8),
-                                (4.0 * hero_scale, 10),
-                            ] {
-                                let rad = (ring_size / 2.0 - 2.0).min(r + extra);
-                                gp.circle_filled(c, rad, Color32::from_white_alpha(a));
-                            }
-                        }
-                        // left content
                         let left_rect = Rect::from_min_max(
                             rrect.min,
                             Pos2::new(
@@ -728,51 +880,20 @@ impl App {
                                 self.reload_timer();
                             }
                         });
-                        // ring
-                        let stroke = 5.0 * hero_scale;
-                        ui.painter().circle_stroke(
-                            c,
-                            r,
-                            Stroke::new(stroke, Color32::from_white_alpha(18)),
-                        );
                         let today = self.pomo.today_focused_min.max(0) as f32;
                         let frac = (today / 480.0).clamp(0.0, 1.0);
-                        paint_arc(
+                        let time = ui.input(|i| i.time) as f32;
+                        draw_orbital_ring(
                             ui.painter(),
                             c,
-                            r,
-                            -std::f32::consts::FRAC_PI_2,
-                            frac * std::f32::consts::TAU,
-                            Color32::WHITE,
-                            stroke,
-                        );
-                        let v = views::fmt_hm(self.pomo.today_focused_min);
-                        let mut val_size = ring_size * 0.145;
-                        let inner_max = (r - stroke - 4.0) * 2.0 * 0.78;
-                        loop {
-                            let g = ui.painter().layout_no_wrap(
-                                v.clone(),
-                                FontId::new(val_size, theme::bold_family()),
-                                theme::ink(),
-                            );
-                            if g.size().x <= inner_max || val_size <= 9.0 {
-                                break;
-                            }
-                            val_size -= 1.0;
-                        }
-                        ui.painter().text(
-                            Pos2::new(c.x, c.y - ring_size * 0.06),
-                            Align2::CENTER_CENTER,
-                            v,
-                            FontId::new(val_size, theme::bold_family()),
-                            theme::ink(),
-                        );
-                        ui.painter().text(
-                            Pos2::new(c.x, c.y + ring_size * 0.085),
-                            Align2::CENTER_CENTER,
-                            "today",
-                            FontId::new((ring_size * 0.082).max(9.0), theme::regular_family()),
-                            theme::text_faint(),
+                            ring_size,
+                            frac,
+                            &views::fmt_hm(self.pomo.today_focused_min),
+                            "TODAY",
+                            ring_size * 0.158,
+                            (ring_size * 0.0735).max(7.5),
+                            1.4 * (ring_size / 102.0),
+                            time,
                         );
                     });
                     ui.add_space(GAP);
@@ -1439,8 +1560,19 @@ impl App {
                 );
             }
         }
+        t3::icon_at(
+            ui.painter(),
+            if collapsed { "chev-right" } else { "chev-down" },
+            Pos2::new(rect.left() + 18.0, rect.top() + 20.0),
+            12.0,
+            if header_hover {
+                theme::ink()
+            } else {
+                theme::text_muted()
+            },
+        );
         ui.painter().text(
-            Pos2::new(rect.left() + 16.0, rect.top() + 19.0),
+            Pos2::new(rect.left() + 34.0, rect.top() + 19.0),
             Align2::LEFT_CENTER,
             &group.name,
             FontId::new(12.5, theme::medium_family()),
@@ -1690,45 +1822,30 @@ impl App {
                 }
                 let cx = inner.center().x;
                 let cy = inner.center().y;
-                let label_y = cy - 89.0 * scale;
-                let clock_y = cy - 37.0 * scale;
-                let bar_y = cy + 23.0 * scale;
-                let btn_y = cy + 67.0 * scale;
-                let label_font = FontId::new(9.5 * scale, theme::bold_family());
-                let label_w = tracked_width(ui.painter(), "FOCUS", &label_font, 1.4 * scale);
-                paint_tracked(
-                    ui.painter(),
-                    cx - label_w / 2.0,
-                    label_y,
-                    "FOCUS",
-                    label_font,
-                    theme::text_faint(),
-                    1.4 * scale,
-                );
-                ui.painter().text(
-                    Pos2::new(cx, clock_y),
-                    Align2::CENTER_CENTER,
-                    fmt_mmss(self.remaining_ms()),
-                    FontId::new(84.0 * scale, theme::bold_family()),
-                    theme::ink(),
-                );
-                let bar_w = (280.0 * scale).min(inner.width() * 0.64).max(120.0);
-                let bar_h = (2.0 * scale).clamp(2.0, 3.0);
-                let bar = Rect::from_center_size(Pos2::new(cx, bar_y), Vec2::new(bar_w, bar_h));
-                ui.painter()
-                    .rect_filled(bar, bar_h / 2.0, Color32::from_white_alpha(18));
+                let ring_size = (inner.height() * 0.60)
+                    .min(inner.width() * 0.52)
+                    .clamp(170.0, 340.0);
+                let btn_h = (30.0 * scale).clamp(30.0, 46.0);
+                let gap_below = 20.0 * scale;
+                let total_h = ring_size + gap_below + btn_h;
+                let top = cy - total_h / 2.0;
+                let ring_center = Pos2::new(cx, top + ring_size / 2.0);
                 let dur = self.pomo.duration_min.max(1) as f32;
                 let elapsed = ((dur * 60_000.0 - self.remaining_ms() as f32) / (dur * 60_000.0))
                     .clamp(0.0, 1.0);
-                if elapsed > 0.0 {
-                    let fill = Rect::from_min_size(bar.min, Vec2::new(bar.width() * elapsed, bar_h));
-                    ui.painter().rect_filled(fill, bar_h / 2.0, Color32::WHITE);
-                    ui.painter().rect_filled(
-                        fill.expand2(Vec2::new(0.0, 2.0 * scale)),
-                        3.0,
-                        Color32::from_white_alpha(12),
-                    );
-                }
+                let time = ui.input(|i| i.time) as f32;
+                draw_orbital_ring(
+                    ui.painter(),
+                    ring_center,
+                    ring_size,
+                    elapsed,
+                    &fmt_mmss(self.remaining_ms()),
+                    "FOCUS",
+                    ring_size * 0.21,
+                    (ring_size * 0.062).max(9.0),
+                    1.6 * (ring_size / 170.0),
+                    time,
+                );
                 let running = self.pomo.running;
                 let ended = self.pomo.ended;
                 let (label, icon_name) = if running {
@@ -1739,10 +1856,10 @@ impl App {
                     ("Start", "play")
                 };
                 let primary_w = (102.0 * scale).clamp(102.0, 160.0);
-                let btn_h = (30.0 * scale).clamp(30.0, 46.0);
                 let btn_sz = (27.0 * scale).clamp(27.0, 42.0);
                 let gaps = 7.0 * scale * 2.0;
                 let buttons_w = primary_w + btn_sz * 2.0 + gaps;
+                let btn_y = top + ring_size + gap_below + btn_h / 2.0;
                 let mut child = ui.new_child(
                     egui::UiBuilder::new()
                         .max_rect(Rect::from_center_size(
