@@ -1,0 +1,725 @@
+<!doctype html>
+<!--
+  Design reference for the "t3" skin: https://github.com/dosedaf/lock-tf-in/issues/2
+
+  This is a mock only. The real skin is built in Rust (eframe/egui) in crates/app.
+  It is not shipped and nothing in the app loads it.
+
+  How to read it:
+  - Open this file in a browser. It is fluid; the real window defaults to 960x780.
+  - The sidebar switches all six views. Hover rows for actions. Right-click a task,
+    or use the ... and + buttons, to see the menu, dialog and toast styles.
+  - Design tokens are CSS variables prefixed --t- at the top of the <style> block.
+    They match the token table in the issue.
+  - All data (tasks, subjects, numbers) is placeholder.
+
+  What the real app cannot copy 1:1: no backdrop blur, the outer window stays
+  rectangular, and egui shadows are simpler than the ones here.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>LOCK IN — t3 skin mock</title>
+<style>
+:root{
+  --t-canvas:#0e0e10;--t-sidebar:#141416;--t-surface:#17171a;--t-raised:#1f1f23;--t-overlay:#26262b;
+  --t-text:#f1f3f7;--t-muted:#9b9ba4;--t-faint:#6b6b74;
+  --t-border:rgba(255,255,255,.08);--t-border-strong:rgba(255,255,255,.14);--t-input:rgba(255,255,255,.11);
+  --t-hover:rgba(255,255,255,.04);--t-selected:rgba(255,255,255,.08);
+  --t-accent:#7370fa;--t-accent-hover:#8a88ff;--t-accent-soft:rgba(115,112,250,.16);
+  --t-error:#e5484d;--t-success:#69d69a;--t-warning:#eea52b;
+  --t-r-xs:4px;--t-r-sm:6px;--t-r-md:8px;--t-r-lg:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:transparent}
+body{font-family:Inter,"Inter Variable",var(--font-sans,system-ui),system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--foreground,#f1f3f7);font-size:13px;line-height:1.45;-webkit-font-smoothing:antialiased}
+svg{flex:none}
+
+/* ---------- window ---------- */
+.win{position:relative;width:100%;height:700px;display:grid;grid-template-rows:40px minmax(0,1fr);background:var(--t-canvas);color:var(--t-text);border:1px solid var(--t-border-strong);border-radius:var(--radius,10px);overflow:hidden}
+.win>input{position:absolute;opacity:0;pointer-events:none}
+.tb{display:flex;align-items:center;gap:12px;padding:0 6px 0 16px;background:var(--t-sidebar);border-bottom:1px solid var(--t-border);-webkit-user-select:none;user-select:none}
+.tb .brand{font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+.tb .tag{font-size:11px;color:var(--t-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb .drag{flex:1;align-self:stretch;cursor:default}
+.pill{display:inline-flex;align-items:center;gap:8px;height:24px;padding:0 10px;border-radius:999px;background:var(--t-hover);border:1px solid var(--t-border);font-size:12px;color:var(--t-muted);font-variant-numeric:tabular-nums;white-space:nowrap;transition:border-color .2s}
+.pill .dot{width:6px;height:6px;border-radius:50%;background:var(--t-faint);transition:background .2s}
+.win.running .pill .dot{background:var(--t-accent)}
+.win.running .pill{color:var(--t-text);border-color:rgba(115,112,250,.45)}
+.wc{width:28px;height:28px;border:0;background:none;color:var(--t-muted);border-radius:var(--t-r-sm);display:grid;place-items:center;cursor:default}
+.wc:hover{background:var(--t-hover);color:var(--t-text)}
+.wc.close:hover{background:var(--t-error);color:#fff}
+
+.body{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:0}
+.side{display:flex;flex-direction:column;gap:2px;padding:8px;background:var(--t-sidebar);border-right:1px solid var(--t-border);min-height:0}
+.nav{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:var(--t-r-md);color:var(--t-muted);cursor:pointer;position:relative;white-space:nowrap}
+.nav:hover{background:var(--t-hover);color:var(--t-text)}
+.nav .cnt{margin-left:auto;font-size:11px;color:var(--t-faint);font-variant-numeric:tabular-nums;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.04)}
+.nav.on{background:var(--t-selected);color:var(--t-text)}
+.nav.on::before{content:"";position:absolute;left:-8px;top:8px;bottom:8px;width:2px;border-radius:2px;background:var(--t-accent)}
+.side .grow{flex:1}
+.today{padding:10px 10px 12px;border-top:1px solid var(--t-border);margin-top:6px}
+.today .l{font-size:11px;color:var(--t-faint)}
+.today .v{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+
+.win:has(#v-tasks:checked) [data-page="tasks"],
+.win:has(#v-tracker:checked) [data-page="tracker"],
+.win:has(#v-timer:checked) [data-page="timer"],
+.win:has(#v-summary:checked) [data-page="summary"],
+.win:has(#v-log:checked) [data-page="log"],
+.win:has(#v-settings:checked) [data-page="settings"]{display:flex}
+.win:has(#v-tasks:checked) [for="v-tasks"],
+.win:has(#v-tracker:checked) [for="v-tracker"],
+.win:has(#v-timer:checked) [for="v-timer"],
+.win:has(#v-summary:checked) [for="v-summary"],
+.win:has(#v-log:checked) [for="v-log"],
+.win:has(#v-settings:checked) [for="v-settings"]{background:var(--t-selected);color:var(--t-text)}
+.win:has(#v-tasks:checked) [for="v-tasks"]::before,
+.win:has(#v-tracker:checked) [for="v-tracker"]::before,
+.win:has(#v-timer:checked) [for="v-timer"]::before,
+.win:has(#v-summary:checked) [for="v-summary"]::before,
+.win:has(#v-log:checked) [for="v-log"]::before,
+.win:has(#v-settings:checked) [for="v-settings"]::before{content:"";position:absolute;left:-8px;top:8px;bottom:8px;width:2px;border-radius:2px;background:var(--t-accent)}
+
+/* ---------- main ---------- */
+.main{min-height:0;overflow:auto;display:flex;flex-direction:column;padding:24px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.12) transparent}
+.main::-webkit-scrollbar{width:8px}
+.main::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:4px}
+.page{display:none;flex:none;width:100%;max-width:880px;margin:0 auto;flex-direction:column;gap:24px;animation:fade .16s ease-out}
+.page[data-page="timer"]{flex:1 0 auto}
+@keyframes fade{from{opacity:0;transform:translateY(2px)}}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.ph h1{font-size:18px;font-weight:600;letter-spacing:-.015em;line-height:1.3;color:var(--t-text)}
+.ph .d{font-size:12px;color:var(--t-muted);margin-top:2px}
+.ph .r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card{background:var(--t-surface);border:1px solid var(--t-border);border-radius:var(--t-r-md);overflow:hidden}
+.ch{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border-bottom:1px solid var(--t-border);font-size:13px;font-weight:600;flex-wrap:wrap}
+.ch .d{font-weight:400;font-size:12px;color:var(--t-muted)}
+.ch .r{margin-left:auto;display:flex;align-items:center;gap:8px;font-weight:400}
+.ch .yr{font-size:12px;font-weight:500;font-variant-numeric:tabular-nums}
+
+/* ---------- controls ---------- */
+.btn{height:30px;padding:0 12px;border-radius:var(--t-r-sm);border:1px solid var(--t-border);background:rgba(255,255,255,.03);color:var(--t-text);font:inherit;font-size:13px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap;transition:background .12s,border-color .12s}
+.btn:hover{background:var(--t-hover);border-color:var(--t-input)}
+.btn.pri{background:var(--t-accent);border-color:transparent;color:#fff;font-weight:500}
+.btn.pri:hover{background:var(--t-accent-hover)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--t-muted)}
+.btn.ghost:hover{background:var(--t-hover);color:var(--t-text);border-color:transparent}
+.btn.danger{color:var(--t-error)}
+.btn.danger:hover{background:rgba(229,72,77,.12);border-color:transparent}
+.btn.sm{height:26px;padding:0 10px;font-size:12px}
+.ib{width:26px;height:26px;border:0;border-radius:var(--t-r-sm);background:none;color:var(--t-faint);display:grid;place-items:center;cursor:pointer}
+.ib:hover{background:rgba(255,255,255,.08);color:var(--t-text)}
+.ib.bad:hover{color:var(--t-error)}
+.seg{display:inline-flex;padding:2px;gap:2px;background:rgba(255,255,255,.04);border:1px solid var(--t-border);border-radius:var(--t-r-sm)}
+.seg button{height:24px;padding:0 10px;border:0;border-radius:var(--t-r-xs);background:none;color:var(--t-muted);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+.seg button:hover{color:var(--t-text)}
+.seg button.on{background:rgba(255,255,255,.1);color:var(--t-text)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:20px;padding:0 8px;border-radius:999px;font-size:11px;background:rgba(255,255,255,.05);color:var(--t-muted);white-space:nowrap}
+.chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.chip.acc{color:var(--t-accent-hover);background:var(--t-accent-soft)}
+.chip.ok{color:var(--t-success);background:rgba(105,214,154,.12)}
+.chip.warn{color:var(--t-warning);background:rgba(238,165,43,.12)}
+.chip.err{color:var(--t-error);background:rgba(229,72,77,.12)}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label{font-size:11px;color:var(--t-muted)}
+.in{height:30px;padding:0 10px;border-radius:var(--t-r-sm);border:1px solid var(--t-border);background:rgba(255,255,255,.03);color:var(--t-text);font:inherit;font-size:13px;outline:0;width:100%;transition:border-color .12s,box-shadow .12s}
+.in:focus{border-color:var(--t-accent);box-shadow:0 0 0 2px var(--t-accent-soft)}
+.in::placeholder{color:var(--t-faint)}
+select.in{appearance:none;padding-right:28px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239b9ba4' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center}
+.sw{position:relative;width:34px;height:20px;border-radius:999px;background:rgba(255,255,255,.1);border:0;cursor:pointer;flex:none;transition:background .15s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw.on{background:var(--t-accent)}
+.sw.on::after{transform:translateX(14px)}
+
+/* ---------- rows ---------- */
+.row{display:flex;align-items:center;gap:12px;min-height:36px;padding:0 16px;position:relative}
+.row:hover{background:var(--t-hover)}
+.row .tx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row.done .tx{color:var(--t-faint);text-decoration:line-through}
+.row.doing .tx{font-weight:500}
+.row .acts{display:flex;gap:2px;margin-left:auto;opacity:0;transition:opacity .12s}
+.row:hover .acts,.row:focus-within .acts{opacity:1}
+.row .det{color:var(--t-faint);display:inline-flex}
+.st{width:16px;height:16px;flex:none;border-radius:50%;border:1.5px solid var(--t-faint);background:none;cursor:pointer;display:grid;place-items:center;padding:0;color:transparent;transition:border-color .12s,background .12s}
+.st:hover{border-color:var(--t-muted)}
+.row.doing .st{border-color:var(--t-accent)}
+.row.doing .st::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--t-accent)}
+.row.done .st{border-color:var(--t-success);background:var(--t-success);color:#0e0e10}
+.edit-in{flex:1;height:28px}
+.empty{padding:20px 16px;color:var(--t-faint)}
+.disc{display:flex;align-items:center;gap:6px;width:100%;min-height:32px;padding:0 16px;border:0;background:none;color:var(--t-muted);font:inherit;font-size:12px;cursor:pointer;text-align:left}
+.disc:hover{background:var(--t-hover);color:var(--t-text)}
+.disc.chev svg{transition:transform .12s}
+.disc.open svg{transform:rotate(90deg)}
+.disc+.fold{display:none}
+.disc.open+.fold{display:block}
+.add{display:flex;align-items:center;gap:12px;height:36px;padding:0 16px;border-bottom:1px solid var(--t-border);color:var(--t-faint);transition:background .12s}
+.add input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--t-text);font:inherit}
+.add input::placeholder{color:var(--t-faint)}
+.add:focus-within{background:var(--t-hover);color:var(--t-muted)}
+.note{width:100%;min-height:104px;padding:12px 16px;background:none;border:0;outline:0;resize:vertical;color:var(--t-text);font:inherit;line-height:1.55}
+.note::placeholder{color:var(--t-faint)}
+.saved{font-size:11px;color:var(--t-faint);opacity:0;transition:opacity .2s}
+.saved.show{opacity:1}
+
+/* ---------- tracker ---------- */
+#groups{display:flex;flex-direction:column;gap:8px}
+.grp .grip{color:var(--t-faint);display:inline-flex;cursor:grab}
+.grp .gfold svg{transition:transform .12s}
+.grp.fold .gfold svg{transform:rotate(-90deg)}
+.grp.fold .subs{display:none}
+.row.sub .prog{width:72px;height:4px;border-radius:2px;background:rgba(255,255,255,.06);overflow:hidden;flex:none}
+.row.sub .prog i{display:block;height:100%;background:var(--t-accent)}
+.row.sub .prog i.ok{background:var(--t-success)}
+.row.sub .pv{font-size:12px;color:var(--t-muted);font-variant-numeric:tabular-nums;width:52px;text-align:right;flex:none}
+.row.sub .acts{display:none}
+.row.sub:hover .prog,.row.sub:hover .pv{display:none}
+.row.sub:hover .acts{display:flex;opacity:1}
+
+/* ---------- timer ---------- */
+.timer-wrap{flex:1;display:grid;place-items:center;padding:8px 0}
+.tcard{width:min(100%,420px);background:var(--t-surface);border:1px solid var(--t-border);border-radius:var(--t-r-md);padding:28px 24px 24px;display:flex;flex-direction:column;align-items:center;gap:16px;position:relative}
+.phase{font-size:11px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--t-accent-hover);background:var(--t-accent-soft);padding:3px 10px;border-radius:999px}
+.phase.brk{color:var(--t-warning);background:rgba(238,165,43,.12)}
+.clock{font-size:56px;font-weight:600;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.tbtns{display:flex;gap:8px}
+.tmeta{font-size:12px;color:var(--t-muted)}
+.tmeta b{color:var(--t-text);font-weight:600;font-variant-numeric:tabular-nums}
+.tcard>.ib{position:absolute;top:10px;right:10px}
+
+/* ---------- summary ---------- */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{padding:14px 16px}
+.stat .l{font-size:12px;color:var(--t-muted)}
+.stat .v{font-size:22px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:4px;white-space:nowrap}
+.stat .s{font-size:11px;color:var(--t-faint);margin-top:2px}
+.hm{display:grid;grid-template-rows:repeat(7,10px);grid-auto-flow:column;grid-auto-columns:10px;gap:3px;padding:16px;width:max-content;max-width:100%;overflow:hidden}
+.hm i{width:10px;height:10px;border-radius:2px;background:rgba(255,255,255,.04)}
+.hm i.l1{background:rgba(115,112,250,.28)}
+.hm i.l2{background:rgba(115,112,250,.58)}
+.hm i.l3{background:var(--t-accent)}
+.legend{display:flex;align-items:center;gap:3px;font-size:11px;color:var(--t-faint)}
+.legend i{width:10px;height:10px;border-radius:2px;display:inline-block;background:rgba(255,255,255,.04)}
+.legend i.l1{background:rgba(115,112,250,.28)}
+.legend i.l2{background:rgba(115,112,250,.58)}
+.legend i.l3{background:var(--t-accent)}
+.bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;height:128px;align-items:end;padding:16px 16px 0}
+.bcol{display:flex;flex-direction:column;justify-content:flex-end;gap:2px;height:100%}
+.bcol i{display:block;border-radius:3px}
+.bd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;padding:6px 16px 14px}
+.bl{font-size:11px;color:var(--t-faint);text-align:center}
+.hbars{padding:8px 16px 14px;display:flex;flex-direction:column;gap:10px}
+.hb{display:grid;grid-template-columns:84px minmax(0,1fr) 56px;align-items:center;gap:12px;font-size:12px}
+.hb .tr{height:6px;border-radius:3px;background:rgba(255,255,255,.05);overflow:hidden}
+.hb .tr i{display:block;height:100%;border-radius:3px;background:var(--t-accent)}
+.hb .v{text-align:right;color:var(--t-muted);font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.main{container-type:inline-size}
+@container (max-width:600px){.two{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- log ---------- */
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:12px 16px;padding:16px}
+.form .acts{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}
+.row.prow{display:grid;grid-template-columns:118px 56px auto minmax(0,1fr) auto;gap:12px}
+.prow .tm{font-variant-numeric:tabular-nums}
+.prow .dur{font-weight:500;font-variant-numeric:tabular-nums}
+.prow .sj{color:var(--t-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow .acts{margin-left:0}
+
+/* ---------- settings ---------- */
+.srow{display:flex;align-items:center;gap:16px;min-height:56px;padding:10px 16px;flex-wrap:wrap}
+.srow+.srow{border-top:1px solid var(--t-border)}
+.srow .tx{flex:1;min-width:160px}
+.srow .tx b{font-weight:500;display:block}
+.srow .tx span{font-size:12px;color:var(--t-muted)}
+.srow .ctl{display:flex;align-items:center;gap:8px;margin-left:auto}
+.wsize .in{width:76px}
+
+/* ---------- popups ---------- */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;place-items:center;z-index:30}
+.scrim.show{display:grid;animation:fade .15s ease-out}
+.dlg{width:min(100% - 32px,400px);background:var(--t-overlay);border:1px solid var(--t-border-strong);border-radius:var(--t-r-lg);padding:20px;box-shadow:0 20px 48px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:16px}
+.dlg h2{font-size:15px;font-weight:600;color:var(--t-text)}
+.dlg .acts{display:flex;justify-content:flex-end;gap:8px}
+.menu{position:absolute;min-width:184px;padding:4px;background:var(--t-overlay);border:1px solid var(--t-border-strong);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.45);z-index:40;display:none;flex-direction:column;gap:1px}
+.menu.show,.menu.sample{display:flex}
+.menu.sample{position:static;box-shadow:none}
+.mi{display:flex;align-items:center;gap:8px;height:30px;padding:0 10px;border-radius:var(--t-r-sm);font-size:13px;color:var(--t-text);cursor:pointer;background:none;border:0;font:inherit;text-align:left;white-space:nowrap}
+.mi:hover{background:rgba(255,255,255,.08)}
+.mi.bad{color:var(--t-error)}
+.mi .chk{width:14px;display:inline-grid;place-items:center;color:var(--t-accent)}
+.toast{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:none;align-items:center;gap:14px;height:40px;padding:0 8px 0 14px;border-radius:999px;background:var(--t-overlay);border:1px solid var(--t-border-strong);box-shadow:0 12px 32px rgba(0,0,0,.45);font-size:13px;z-index:50;white-space:nowrap}
+.toast.show{display:flex;animation:rise .18s ease-out}
+.toast.sample{display:flex;position:static;transform:none;box-shadow:none}
+.toast button{height:28px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--t-accent-hover);font:inherit;font-weight:500;cursor:pointer}
+.toast button:hover{background:var(--t-accent-soft)}
+@keyframes rise{from{opacity:0;transform:translate(-50%,8px)}}
+
+/* ---------- gallery ---------- */
+.gal{margin-top:12px;padding:16px;background:var(--t-canvas);color:var(--t-text);border:1px solid var(--t-border);border-radius:var(--radius,10px);display:flex;flex-direction:column;gap:10px}
+.gt{font-size:11px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--t-faint)}
+.sws{display:flex;flex-wrap:wrap;gap:6px}
+.sws span{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px 0 4px;border-radius:6px;background:rgba(255,255,255,.03);border:1px solid var(--t-border);font-size:11px;color:var(--t-muted);font-variant-numeric:tabular-nums}
+.sws i{width:16px;height:16px;border-radius:4px;display:inline-block;border:1px solid rgba(255,255,255,.08)}
+.types{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.ctrls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ctrls+.ctrls{margin-top:-4px}
+.cap{margin-top:10px;font-size:12px;color:var(--muted-foreground,#9b9ba4);text-align:center}
+
+@media (max-width:720px){
+  .body{grid-template-columns:56px minmax(0,1fr)}
+  .side{padding:8px 6px;align-items:center}
+  .nav{width:36px;height:36px;padding:0;justify-content:center}
+  .nav span:not(.cnt),.nav .cnt,.today,.tb .tag{display:none}
+  .nav.on::before,.win:has(#v-tasks:checked) [for="v-tasks"]::before{display:none}
+  .main{padding:16px}
+}
+</style>
+</head>
+<body>
+
+<div class="win" id="win">
+  <input type="radio" name="v" id="v-tasks" checked>
+  <input type="radio" name="v" id="v-tracker">
+  <input type="radio" name="v" id="v-timer">
+  <input type="radio" name="v" id="v-summary">
+  <input type="radio" name="v" id="v-log">
+  <input type="radio" name="v" id="v-settings">
+
+  <header class="tb">
+    <span class="brand">lock tf in</span>
+    <span class="tag">est. black mesa research facility.</span>
+    <span class="drag"></span>
+    <span class="pill"><span class="dot"></span><span id="pill-phase">focus</span><span id="pill-time">24:59</span></span>
+    <button class="wc" title="Minimize"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+    <button class="wc" title="Maximize"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="5" width="14" height="14" rx="1.5"/></svg></button>
+    <button class="wc close" title="Close"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </header>
+
+  <div class="body">
+    <nav class="side">
+      <label class="nav" for="v-tasks"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1.5 1.5L8 5"/><path d="M4 12l1.5 1.5L8 11"/><path d="M4 18l1.5 1.5L8 17"/></svg><span>Tasks</span><span class="cnt" id="cnt-tasks">3/9</span></label>
+      <label class="nav" for="v-tracker"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg><span>Tracker</span></label>
+      <label class="nav" for="v-timer"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Timer</span></label>
+      <label class="nav" for="v-summary"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20v-6M12 20V6M19 20v-9"/></svg><span>Summary</span></label>
+      <label class="nav" for="v-log"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Log</span></label>
+      <div class="grow"></div>
+      <div class="today"><div class="l">today</div><div class="v" id="today-total">3h 20m</div></div>
+      <label class="nav" for="v-settings"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>Settings</span></label>
+    </nav>
+
+    <main class="main">
+
+      <!-- TASKS -->
+      <section class="page" data-page="tasks">
+        <div class="ph">
+          <div><h1>Tasks</h1><div class="d" id="tasks-d">3 of 9 done</div></div>
+        </div>
+        <div class="card">
+          <div class="add"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><input id="new-task" placeholder="new task... (Enter)" autocomplete="off"></div>
+          <div id="open-tasks"></div>
+          <button class="disc chev" data-disc="more"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg><span>Show more (2 hidden)</span></button>
+          <div class="fold" id="more-tasks"></div>
+          <button class="disc chev" data-disc="done"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg><span>Done (3)</span></button>
+          <div class="fold" id="done-tasks"></div>
+        </div>
+        <div class="card">
+          <div class="ch">Day notes <span class="d">lock the fuck in lil bitch</span><span class="r"><span class="saved" id="saved">Saved ✓</span></span></div>
+          <textarea class="note" id="note" placeholder="one goal. lock in.">ship the new intro before friday's stream</textarea>
+        </div>
+      </section>
+
+      <!-- TRACKER -->
+      <section class="page" data-page="tracker">
+        <div class="ph">
+          <div><h1>Tracker</h1><div class="d" id="trk-d">5 subjects</div></div>
+          <button class="btn pri" data-act="add-group"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add group</button>
+        </div>
+        <div id="groups"></div>
+      </section>
+
+      <!-- TIMER -->
+      <section class="page" data-page="timer">
+        <div class="timer-wrap">
+          <div class="tcard">
+            <button class="ib" id="t-settings" title="Timer settings"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></button>
+            <span class="phase" id="phase">focus</span>
+            <div class="clock" id="clock">24:59</div>
+            <div class="tbtns">
+              <button class="btn pri" id="t-toggle"></button>
+              <button class="btn" id="t-reset"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Reset</button>
+              <button class="btn" id="t-skip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5v14l9-7-9-7Z"/><path d="M19 5v14"/></svg>Skip</button>
+            </div>
+            <div class="tmeta">today <b id="t-today">3h 20m</b></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SUMMARY -->
+      <section class="page" data-page="summary">
+        <div class="ph">
+          <div><h1>Summary</h1><div class="d" id="sum-d">last 30d</div></div>
+          <div class="r">
+            <div class="seg" id="range"><button>7d</button><button class="on">30d</button><button>90d</button><button>all</button></div>
+            <button class="btn" data-toast="Export card saves a PNG, as today">Export card</button>
+          </div>
+        </div>
+        <div class="stats">
+          <div class="card stat"><div class="l">total focused</div><div class="v">128h 40m</div><div class="s">30 focus days</div></div>
+          <div class="card stat"><div class="l">average focused</div><div class="v">4h 17m</div><div class="s">per focus day</div></div>
+          <div class="card stat"><div class="l">current streak</div><div class="v">12d</div><div class="s">longest 21d</div></div>
+        </div>
+        <div class="card">
+          <div class="ch">Heatmap
+            <span class="r">
+              <div class="seg"><button class="on">jan 1</button><button>first session</button></div>
+              <button class="ib" title="Previous year"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+              <span class="yr">2026</span>
+              <button class="ib" title="Next year"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+              <span class="legend">less <i></i><i class="l1"></i><i class="l2"></i><i class="l3"></i> more</span>
+            </span>
+          </div>
+          <div class="hm" id="hm"></div>
+        </div>
+        <div class="two">
+          <div class="card"><div class="ch">Last 7 days by category</div><div class="bars" id="bars"></div><div class="bd" id="bd"></div></div>
+          <div class="card"><div class="ch">Weekly</div><div class="hbars" id="weekly"></div></div>
+          <div class="card"><div class="ch">Monthly</div><div class="hbars" id="monthly"></div></div>
+          <div class="card"><div class="ch">Hourly</div><div class="hbars" id="hourly"></div></div>
+        </div>
+      </section>
+
+      <!-- LOG -->
+      <section class="page" data-page="log">
+        <div class="ph"><div><h1>Log</h1><div class="d">Add focus periods by hand</div></div></div>
+        <div class="card">
+          <div class="ch">Log time</div>
+          <div class="form">
+            <div class="field"><label>date</label><input class="in" placeholder="YYYY-MM-DD"></div>
+            <div class="field"><label>start</label><input class="in" placeholder="HH:MM"></div>
+            <div class="field"><label>end</label><input class="in" placeholder="HH:MM"></div>
+            <div class="field"><label>or min</label><input class="in" placeholder="min"></div>
+            <div class="field"><label>category</label><select class="in"><option>Unallocated</option><option>Stream</option><option>Study</option></select></div>
+            <div class="field"><label>subject</label><select class="in"><option>none</option><option>Noise gate tuning</option><option>Linear algebra notes</option></select></div>
+            <div class="acts"><button class="btn" data-toast="Cancel clears the form">Cancel</button><button class="btn pri" data-toast="Period added">Add</button></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="ch">Periods <span class="d">today</span></div>
+          <div id="periods"></div>
+          <button class="disc chev" data-disc="import"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg><span>Import periods</span></button>
+          <div class="fold"><textarea class="note" placeholder="paste periods..."></textarea></div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="page" data-page="settings">
+        <div class="ph"><div><h1>Settings</h1><div class="d">Changes save automatically</div></div></div>
+        <div class="card">
+          <div class="ch">Appearance</div>
+          <div class="srow"><div class="tx"><b>Interface</b><span>Classic keeps the 1998 look. T3 uses this sidebar layout.</span></div><div class="ctl"><div class="seg" id="skin"><button data-skin="classic">Classic</button><button class="on" data-skin="t3">T3</button></div></div></div>
+        </div>
+        <div class="card">
+          <div class="ch">Window</div>
+          <div class="srow"><div class="tx"><b>Default size</b><span>resizing the window saves automatically</span></div><div class="ctl wsize"><input class="in" value="960" aria-label="width"><input class="in" value="780" aria-label="height"><button class="btn sm" data-toast="Window resized">Apply</button></div></div>
+          <div class="srow"><div class="tx"><b>Current window</b><span>960 × 780</span></div><div class="ctl"><button class="btn sm" data-toast="Window fit to screen">Fit to screen</button><button class="btn sm ghost" data-toast="Back to 960 × 780">Reset</button></div></div>
+          <div class="srow"><div class="tx"><b>Always on top</b><span>keeps the window above other apps</span></div><div class="ctl"><button class="sw" id="ontop" aria-label="Always on top"></button></div></div>
+        </div>
+        <div class="card">
+          <div class="ch">Zoom</div>
+          <div class="srow"><div class="tx"><b>Zoom</b><span>applies to the whole ui · saved</span></div><div class="ctl"><div class="seg" id="zoom"><button>90%</button><button class="on">100%</button><button>110%</button><button>125%</button></div></div></div>
+        </div>
+        <div class="card">
+          <div class="ch">Categories</div>
+          <div class="row"><span class="chip acc"></span><span class="tx">Stream</span><span class="acts"><button class="ib" data-toast="Rename uses the existing prompt dialog" title="Rename"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L18 10l-4-4L4 16v4Z"/><path d="M13 7l4 4"/></svg></button><button class="ib bad" data-toast="Delete asks for confirmation first" title="Delete"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span></div>
+          <div class="row"><span class="chip ok"></span><span class="tx">Study</span><span class="acts"><button class="ib" data-toast="Rename uses the existing prompt dialog" title="Rename"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L18 10l-4-4L4 16v4Z"/><path d="M13 7l4 4"/></svg></button><button class="ib bad" data-toast="Delete asks for confirmation first" title="Delete"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span></div>
+          <div class="row"><span class="chip"></span><span class="tx">Unallocated</span><span class="acts"><button class="ib" data-toast="Rename uses the existing prompt dialog" title="Rename"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L18 10l-4-4L4 16v4Z"/><path d="M13 7l4 4"/></svg></button><button class="ib bad" data-toast="Delete asks for confirmation first" title="Delete"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <div class="menu" id="menu"></div>
+  <div class="scrim" id="scrim">
+    <div class="dlg" role="dialog" aria-labelledby="dlg-title">
+      <h2 id="dlg-title">Add group</h2>
+      <div class="field"><label id="dlg-label">group name</label><input class="in" id="dlg-in" autocomplete="off"></div>
+      <div class="acts"><button class="btn" data-dlg="cancel">Cancel</button><button class="btn pri" data-dlg="ok" id="dlg-ok">Add group</button></div>
+    </div>
+  </div>
+  <div class="toast" id="toast"><span id="toast-tx"></span><button id="toast-undo">Undo</button></div>
+</div>
+
+<div class="gal">
+  <div class="gt">Tokens</div>
+  <div class="sws">
+    <span><i style="background:#0e0e10"></i>canvas #0e0e10</span>
+    <span><i style="background:#141416"></i>sidebar #141416</span>
+    <span><i style="background:#17171a"></i>surface #17171a</span>
+    <span><i style="background:#1f1f23"></i>raised #1f1f23</span>
+    <span><i style="background:#26262b"></i>overlay #26262b</span>
+    <span><i style="background:#f1f3f7"></i>text #f1f3f7</span>
+    <span><i style="background:#9b9ba4"></i>muted #9b9ba4</span>
+    <span><i style="background:#6b6b74"></i>faint #6b6b74</span>
+    <span><i style="background:rgba(255,255,255,.14)"></i>border 8%</span>
+    <span><i style="background:#7370fa"></i>accent #7370fa</span>
+    <span><i style="background:#e5484d"></i>error #e5484d</span>
+    <span><i style="background:#69d69a"></i>success #69d69a</span>
+    <span><i style="background:#eea52b"></i>warning #eea52b</span>
+  </div>
+  <div class="gt">Type · Inter</div>
+  <div class="types"><span style="font-size:11px;color:var(--t-faint)">11 caption</span><span style="font-size:12px;color:var(--t-muted)">12 label</span><span>13 body</span><span style="font-size:14px">14 body-lg</span><span style="font-size:16px;font-weight:600">16 heading</span><span style="font-size:18px;font-weight:600;letter-spacing:-.015em">18 title</span><span style="font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.02em">24:59</span></div>
+  <div class="gt">Controls · radius 4 / 6 / 8 / 12</div>
+  <div class="ctrls">
+    <button class="btn pri">Start</button>
+    <button class="btn">Reset</button>
+    <button class="btn ghost">Skip</button>
+    <button class="btn danger">Delete</button>
+    <div class="seg"><button>7d</button><button class="on">30d</button><button>90d</button></div>
+    <button class="sw on" aria-label="on"></button><button class="sw" aria-label="off"></button>
+  </div>
+  <div class="ctrls">
+    <span class="chip">not started</span><span class="chip acc">in progress</span><span class="chip ok">finished</span><span class="chip warn">on hold</span>
+    <div class="toast sample"><span>Task deleted</span><button>Undo</button></div>
+  </div>
+  <div class="ctrls">
+    <div class="menu sample"><button class="mi"><span class="chk"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4L19 7"/></svg></span>Doing</button><button class="mi">Edit details</button><button class="mi bad">Delete</button></div>
+  </div>
+</div>
+<p class="cap">Proposed t3 skin, mocked at 728px wide. Click the sidebar to switch views. Hover a row for its actions. Right-click a task, or use ⋯ and +, to see popups.</p>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const win = $('#win');
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const ICONS = {
+    plus:'<path d="M12 5v14M5 12h14"/>', x:'<path d="M6 6l12 12M18 6 6 18"/>',
+    pencil:'<path d="M4 20h4L18 10l-4-4L4 16v4Z"/><path d="M13 7l4 4"/>',
+    trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+    link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    star:'<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3z"/>',
+    kebab:'<circle cx="12" cy="5" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none"/>',
+    grip:'<circle cx="9" cy="6" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="6" r="1.1" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="9" cy="18" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="18" r="1.1" fill="currentColor" stroke="none"/>',
+    check:'<path d="M5 12l4 4L19 7"/>', down:'<path d="M6 9l6 6 6-6"/>',
+    play:'<path d="M7 5v14l11-7-9-7Z" fill="currentColor" stroke="none"/>', pause:'<path d="M8 5v14M16 5v14"/>'
+  };
+  const I = (n, s = 16) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
+
+  /* ---------- popups ---------- */
+  const menu = $('#menu'); let menuItems = [];
+  const closeMenu = () => menu.classList.remove('show');
+  function openMenu(x, y, items) {
+    menuItems = items;
+    menu.innerHTML = items.map((it, i) => `<button class="mi${it.danger ? ' bad' : ''}" data-i="${i}"><span class="chk">${it.checked ? I('check', 14) : ''}</span>${it.icon ? I(it.icon, 14) : ''}${esc(it.label)}</button>`).join('');
+    menu.classList.add('show');
+    menu.style.left = '0px'; menu.style.top = '0px';
+    const mw = menu.offsetWidth, mh = menu.offsetHeight;
+    menu.style.left = Math.max(8, Math.min(x, win.clientWidth - mw - 8)) + 'px';
+    menu.style.top = Math.max(8, Math.min(y, win.clientHeight - mh - 8)) + 'px';
+  }
+  const scrim = $('#scrim'); let onOk = null;
+  function openDialog(o) {
+    $('#dlg-title').textContent = o.title; $('#dlg-label').textContent = o.label; $('#dlg-ok').textContent = o.ok;
+    const in_ = $('#dlg-in'); in_.value = ''; onOk = o.onOk;
+    scrim.classList.add('show'); setTimeout(() => in_.focus(), 0);
+  }
+  function closeDialog() { scrim.classList.remove('show'); onOk = null; }
+  function confirmDialog() { const v = $('#dlg-in').value.trim(); if (!v) return; const f = onOk; closeDialog(); if (f) f(v); }
+  const toastEl = $('#toast'); let toastTimer = null, undoFn = null;
+  function toast(text, undo) {
+    $('#toast-tx').textContent = text; undoFn = undo || null;
+    $('#toast-undo').style.display = undo ? '' : 'none';
+    toastEl.classList.remove('show'); void toastEl.offsetWidth; toastEl.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3600);
+  }
+  $('#toast-undo').addEventListener('click', () => { toastEl.classList.remove('show'); if (undoFn) undoFn(); });
+
+  /* ---------- tasks ---------- */
+  let seq = 100, editing = null, moreOpen = false, doneOpen = false;
+  const tasks = [
+    { id: 1, text: 'write the stream plan', state: 'todo', details: true },
+    { id: 2, text: 'record the take', state: 'doing' },
+    { id: 3, text: 'edit vod highlights', state: 'todo' },
+    { id: 4, text: 'fix the overlay scene', state: 'todo' },
+    { id: 5, text: 'reply to collab email', state: 'todo' },
+    { id: 6, text: 'update the thumbnail template', state: 'todo' },
+    { id: 7, text: 'set up the alert queue', state: 'done' },
+    { id: 8, text: 'clean up the asset folder', state: 'done' },
+    { id: 9, text: 'test the new mic', state: 'done' }
+  ];
+  const rowHTML = t => {
+    const ed = editing === t.id;
+    return `<div class="row ${t.state}" data-id="${t.id}"><button class="st" data-act="cycle" title="todo → doing → done"></button>${
+      ed ? `<input class="in edit-in" value="${esc(t.text)}">` : `<span class="tx">${esc(t.text)}</span>${t.details ? `<span class="det" title="has details">${I('pencil', 13)}</span>` : ''}`
+    }${ed ? '' : `<span class="acts"><button class="ib" data-act="edit" title="Edit">${I('pencil', 14)}</button><button class="ib" data-act="menu" title="More">${I('kebab', 14)}</button><button class="ib bad" data-act="del" title="Delete">${I('x', 14)}</button></span>`}</div>`;
+  };
+  function renderTasks() {
+    const open = tasks.filter(t => t.state !== 'done'), done = tasks.filter(t => t.state === 'done');
+    $('#open-tasks').innerHTML = open.length ? open.slice(0, 4).map(rowHTML).join('') : '<div class="empty">no tasks yet</div>';
+    $('#more-tasks').innerHTML = open.slice(4).map(rowHTML).join('');
+    const mb = $('[data-disc="more"]');
+    mb.style.display = open.length > 4 ? '' : 'none';
+    mb.querySelector('span').textContent = moreOpen ? 'Show fewer tasks' : `Show more (${open.length - 4} hidden)`;
+    mb.classList.toggle('open', moreOpen);
+    $('#done-tasks').innerHTML = done.map(rowHTML).join('');
+    const db = $('[data-disc="done"]');
+    db.style.display = done.length ? '' : 'none';
+    db.querySelector('span').textContent = `Done (${done.length})`;
+    db.classList.toggle('open', doneOpen);
+    $('#tasks-d').textContent = `${done.length} of ${tasks.length} done`;
+    $('#cnt-tasks').textContent = `${done.length}/${tasks.length}`;
+    if (editing !== null) { const inp = $('.edit-in'); if (inp) { inp.focus(); inp.select(); } }
+  }
+  const deleteTask = t => { const i = tasks.indexOf(t); tasks.splice(i, 1); renderTasks(); toast('Task deleted', () => { tasks.splice(i, 0, t); renderTasks(); }); };
+  const taskMenu = t => [
+    { label: 'Edit details', icon: 'pencil', run: () => { editing = t.id; renderTasks(); } },
+    { label: 'To do', checked: t.state === 'todo', run: () => { t.state = 'todo'; renderTasks(); } },
+    { label: 'Doing', checked: t.state === 'doing', run: () => { t.state = 'doing'; renderTasks(); } },
+    { label: 'Done', checked: t.state === 'done', run: () => { t.state = 'done'; renderTasks(); } },
+    { label: 'Delete', icon: 'trash', danger: true, run: () => deleteTask(t) }
+  ];
+  const commitEdit = inp => { const t = tasks.find(x => x.id === editing); if (t && inp.value.trim()) t.text = inp.value.trim(); editing = null; renderTasks(); };
+
+  /* ---------- tracker ---------- */
+  const groups = [
+    { id: 1, name: 'Stream processing', subjects: [
+      { id: 11, name: 'Noise gate tuning', status: 'in progress', done: 12, total: 30 },
+      { id: 12, name: 'Scene switcher macro', status: 'not started', done: 0, total: 8 },
+      { id: 13, name: 'Alert sound pack', status: 'finished', done: 6, total: 6 }] },
+    { id: 2, name: 'Study', subjects: [
+      { id: 21, name: 'Linear algebra notes', status: 'in progress', done: 14, total: 20 },
+      { id: 22, name: 'Kafka course', status: 'on hold', done: 9, total: 24 }] }
+  ];
+  const CHIP = { 'in progress': 'acc', finished: 'ok', 'on hold': 'warn', dropped: 'err', 'not started': '' };
+  function renderGroups() {
+    const n = groups.reduce((a, g) => a + g.subjects.length, 0);
+    const act = groups.reduce((a, g) => a + g.subjects.filter(s => s.status === 'in progress').length, 0);
+    $('#trk-d').textContent = `${n} subjects · ${act} in progress`;
+    $('#groups').innerHTML = groups.map(g => `<div class="card grp" data-g="${g.id}">
+      <div class="ch"><span class="grip">${I('grip', 14)}</span><button class="ib gfold" data-act="gfold" title="Collapse group">${I('down', 14)}</button><span>${esc(g.name)}</span><span class="d">${g.subjects.filter(s => s.status !== 'finished').length} active</span>
+        <span class="r"><button class="ib" data-act="add-subject" title="Add subject">${I('plus', 14)}</button><button class="ib" data-act="gmenu" title="More">${I('kebab', 14)}</button></span></div>
+      <div class="subs">${g.subjects.length ? g.subjects.map(s => `<div class="row sub" data-s="${s.id}">
+          <span class="chip ${CHIP[s.status]}">${s.status}</span><span class="tx">${esc(s.name)}</span>
+          <span class="prog"><i class="${s.status === 'finished' ? 'ok' : ''}" style="width:${s.total ? Math.round(100 * s.done / s.total) : 0}%"></i></span><span class="pv">${s.done} / ${s.total}</span>
+          <span class="acts"><button class="ib" data-act="s-star" title="Star">${I('star', 14)}</button><button class="ib" data-act="s-link" title="Open link">${I('link', 14)}</button><button class="ib" data-act="s-edit" title="Edit">${I('pencil', 14)}</button><button class="ib bad" data-act="s-del" title="Delete">${I('x', 14)}</button></span></div>`).join('') : '<div class="empty">no subjects yet</div>'}
+        <button class="disc" data-act="add-subject">${I('plus', 13)}<span>Add subject</span></button></div>
+    </div>`).join('');
+  }
+
+  /* ---------- timer ---------- */
+  const TOTAL = { focus: 25 * 60, break: 5 * 60 };
+  const T = { phase: 'focus', left: 25 * 60 - 1, running: false };
+  let today = 3 * 3600 + 20 * 60, tick = null;
+  const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  const fmtH = s => s >= 3600 ? `${Math.floor(s / 3600)}h ${String(Math.round(s % 3600 / 60)).padStart(2, '0')}m` : `${Math.round(s / 60)}m`;
+  function renderTimer() {
+    $('#clock').textContent = fmt(T.left); $('#pill-time').textContent = fmt(T.left);
+    $('#pill-phase').textContent = T.phase; $('#today-total').textContent = fmtH(today); $('#t-today').textContent = fmtH(today);
+    const ph = $('#phase'); ph.textContent = T.phase; ph.classList.toggle('brk', T.phase === 'break');
+    win.classList.toggle('running', T.running);
+    $('#t-toggle').innerHTML = I(T.running ? 'pause' : 'play', 14) + `<span>${T.running ? 'Pause' : T.left === 0 ? 'Start next' : 'Start'}</span>`;
+  }
+  function setRunning(on) {
+    T.running = on; clearInterval(tick); tick = null;
+    if (on) tick = setInterval(() => {
+      if (T.phase === 'focus') today++;
+      if (T.left > 0) T.left--;
+      if (T.left === 0) { setRunning(false); toast(`${T.phase} done`); }
+      renderTimer();
+    }, 1000);
+    renderTimer();
+  }
+  const switchPhase = () => { T.phase = T.phase === 'focus' ? 'break' : 'focus'; T.left = TOTAL[T.phase]; };
+  $('#t-toggle').addEventListener('click', () => { if (T.left === 0) switchPhase(); setRunning(!T.running); });
+  $('#t-reset').addEventListener('click', () => { setRunning(false); T.left = TOTAL[T.phase]; renderTimer(); });
+  $('#t-skip').addEventListener('click', () => { setRunning(false); switchPhase(); renderTimer(); });
+  $('#t-settings').addEventListener('click', () => toast('Timer settings opens the existing popup'));
+
+  /* ---------- summary ---------- */
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  $('#hm').innerHTML = Array.from({ length: 40 * 7 }, (_, i) => { const r = rnd() * (i % 7 >= 5 ? .45 : 1); const l = r > .78 ? 3 : r > .52 ? 2 : r > .28 ? 1 : 0; return `<i class="${l ? 'l' + l : ''}"></i>`; }).join('');
+  const CATS = [['Stream', 'var(--t-accent)'], ['Study', 'var(--t-success)'], ['Admin', 'var(--t-warning)'], ['Unallocated', '#5d5d68']];
+  const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  $('#bars').innerHTML = DAYS.map((d, i) => { let h = 0; const segs = CATS.map(([n, c]) => { const v = Math.round(rnd() * (i < 5 ? 36 : 18)); h += v; return `<i style="height:${v}px;background:${c}" title="${n}: ${v * 10}m"></i>`; }).join(''); return `<div class="bcol" title="${d}: ${h * 10} min">${segs}</div>`; }).join('');
+  $('#bd').innerHTML = DAYS.map(d => `<span class="bl">${d}</span>`).join('');
+  const hb = (el, rows) => { $(el).innerHTML = rows.map(([l, p, v]) => `<div class="hb"><span>${l}</span><span class="tr"><i style="width:${p}%"></i></span><span class="v">${v}</span></div>`).join(''); };
+  hb('#weekly', [['Mon', 82, '5h 30m'], ['Tue', 64, '4h 10m'], ['Wed', 95, '6h 05m'], ['Thu', 40, '2h 40m'], ['Fri', 71, '4h 45m'], ['Sat', 22, '1h 20m'], ['Sun', 30, '2h 00m']]);
+  hb('#monthly', [['Aug', 55, '86h'], ['Sep', 72, '112h'], ['Oct', 48, '74h'], ['Nov', 88, '139h'], ['Dec', 66, '104h']]);
+  hb('#hourly', [['08 – 10', 35, '1h 40m'], ['10 – 12', 80, '4h 10m'], ['12 – 14', 45, '2h 20m'], ['14 – 16', 65, '3h 25m'], ['16 – 18', 90, '4h 50m'], ['18 – 20', 50, '2h 40m'], ['20 – 22', 25, '1h 10m']]);
+
+  /* ---------- log ---------- */
+  const periods = [['09:00 – 10:30', '1h 30m', 'Stream', 'acc', 'Noise gate tuning'], ['10:45 – 11:45', '1h 00m', 'Stream', 'acc', 'Noise gate tuning'], ['13:00 – 14:30', '1h 30m', 'Study', 'ok', 'Linear algebra notes'], ['15:00 – 15:45', '0h 45m', 'Unallocated', '', 'none']];
+  $('#periods').innerHTML = periods.map(([tm, dur, cat, cls, sj]) => `<div class="row prow"><span class="tm">${tm}</span><span class="dur">${dur}</span><span class="chip ${cls}">${cat}</span><span class="sj">${sj}</span><span class="acts"><button class="ib" data-toast="Edit fills the form above" title="Edit">${I('pencil', 14)}</button><button class="ib bad" data-toast="Period deleted" title="Delete">${I('x', 14)}</button></span></div>`).join('');
+
+  /* ---------- events ---------- */
+  function handle(a, el) {
+    const row = el.closest('.row'); const id = row ? +row.dataset.id : null;
+    const task = tasks.find(x => x.id === id);
+    const at = (btn, w) => { const r = btn.getBoundingClientRect(), o = win.getBoundingClientRect(); return [r.right - o.left - w, r.bottom - o.top + 4]; };
+    switch (a) {
+      case 'cycle': if (task) { task.state = { todo: 'doing', doing: 'done', done: 'todo' }[task.state]; renderTasks(); } break;
+      case 'edit': editing = id; renderTasks(); break;
+      case 'del': if (task) deleteTask(task); break;
+      case 'menu': if (task) { const [x, y] = at(el, 180); openMenu(x, y, taskMenu(task)); } break;
+      case 'add-group': openDialog({ title: 'Add group', label: 'group name (e.g. stream processing)', ok: 'Add group', onOk: v => { groups.push({ id: Date.now(), name: v, subjects: [] }); renderGroups(); toast(`Group "${v}" added`); } }); break;
+      case 'add-subject': { const g = groups.find(x => x.id === +el.closest('.grp').dataset.g); openDialog({ title: 'Add subject', label: `subject name in "${g.name}"`, ok: 'Add subject', onOk: v => { g.subjects.push({ id: Date.now(), name: v, status: 'not started', done: 0, total: 1 }); renderGroups(); } }); break; }
+      case 'gfold': el.closest('.grp').classList.toggle('fold'); break;
+      case 'gmenu': { const [x, y] = at(el, 170); openMenu(x, y, [{ label: 'Rename group', icon: 'pencil', run: () => toast('Rename uses the existing prompt dialog') }, { label: 'Delete group', icon: 'trash', danger: true, run: () => toast('Delete asks for confirmation first') }]); break; }
+      case 's-star': toast('Star toggles the subject star'); break;
+      case 's-link': toast('Opens the subject link'); break;
+      case 's-edit': toast('Edit opens the existing subject editor'); break;
+      case 's-del': toast('Delete asks for confirmation first'); break;
+    }
+  }
+  document.addEventListener('click', e => {
+    const t = e.target;
+    const mi = t.closest('.mi');
+    if (mi && mi.parentElement === menu) { const it = menuItems[+mi.dataset.i]; closeMenu(); if (it && it.run) it.run(); return; }
+    if (t.closest('#menu')) return;
+    if (t.closest('#scrim')) { if (!t.closest('.dlg')) closeDialog(); return; }
+    if (t.closest('.dlg')) { const b = t.closest('[data-dlg]'); if (b) { if (b.dataset.dlg === 'ok') confirmDialog(); else closeDialog(); } return; }
+    if (t.closest('#toast')) return;
+    closeMenu();
+    const seg = t.closest('.seg button');
+    if (seg) {
+      seg.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === seg));
+      if (seg.closest('#skin') && seg.dataset.skin === 'classic') { toast('Classic is the current 1998 skin. This mock only shows T3.'); seg.classList.remove('on'); $('[data-skin="t3"]').classList.add('on'); }
+      else if (seg.closest('#zoom')) toast(`zoom ${seg.textContent}`);
+      else if (seg.closest('#range')) $('#sum-d').textContent = seg.textContent === 'all' ? 'all time' : `last ${seg.textContent}`;
+      return;
+    }
+    const sw = t.closest('.sw');
+    if (sw) { sw.classList.toggle('on'); toast(`always on top ${sw.classList.contains('on') ? 'enabled' : 'disabled'}`); return; }
+    const disc = t.closest('[data-disc]');
+    if (disc) { disc.classList.toggle('open'); if (disc.dataset.disc === 'more') { moreOpen = disc.classList.contains('open'); renderTasks(); } else if (disc.dataset.disc === 'done') doneOpen = disc.classList.contains('open'); return; }
+    const act = t.closest('[data-act]');
+    if (act) { handle(act.dataset.act, act); return; }
+    const tt = t.closest('[data-toast]');
+    if (tt) toast(tt.dataset.toast);
+  });
+  document.addEventListener('contextmenu', e => {
+    const row = e.target.closest('.row[data-id]'); if (!row) return;
+    const task = tasks.find(x => x.id === +row.dataset.id); if (!task) return;
+    e.preventDefault(); const o = win.getBoundingClientRect(); openMenu(e.clientX - o.left, e.clientY - o.top, taskMenu(task));
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closeMenu(); closeDialog(); if (editing !== null) { editing = null; renderTasks(); } return; }
+    if (e.target.id === 'new-task' && e.key === 'Enter') { const v = e.target.value.trim(); if (v) { tasks.unshift({ id: ++seq, text: v, state: 'todo' }); e.target.value = ''; renderTasks(); } return; }
+    if (e.target.classList.contains('edit-in')) { if (e.key === 'Enter') commitEdit(e.target); return; }
+    if (e.target.id === 'dlg-in' && e.key === 'Enter') confirmDialog();
+  });
+  document.addEventListener('focusout', e => { if (e.target.classList && e.target.classList.contains('edit-in') && editing !== null) commitEdit(e.target); });
+  let savedTimer = null;
+  $('#note').addEventListener('input', () => { $('#saved').classList.remove('show'); clearTimeout(savedTimer); savedTimer = setTimeout(() => $('#saved').classList.add('show'), 900); });
+  $('.main').addEventListener('scroll', closeMenu);
+
+  renderTasks(); renderGroups(); renderTimer();
+})();
+</script>
+</body>
+</html>
