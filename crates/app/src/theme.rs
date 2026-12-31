@@ -1190,3 +1190,60 @@ pub fn textured_panel<R>(
     ui.painter().set(bg_idx, egui::Shape::Vec(shapes));
     inner.inner
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn lum(c: Color32) -> f32 {
+        let f = |v: u8| {
+            let v = v as f32 / 255.0;
+            if v <= 0.04045 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * f(c.r()) + 0.7152 * f(c.g()) + 0.0722 * f(c.b())
+    }
+
+    fn contrast(a: Color32, b: Color32) -> f32 {
+        let (l1, l2) = if lum(a) > lum(b) {
+            (lum(a), lum(b))
+        } else {
+            (lum(b), lum(a))
+        };
+        (l1 + 0.05) / (l2 + 0.05)
+    }
+
+    #[test]
+    fn skin_setting_roundtrip() {
+        assert_eq!(SkinId::from_setting("classic"), SkinId::Classic);
+        assert_eq!(SkinId::from_setting("t3"), SkinId::T3);
+        assert_eq!(SkinId::from_setting(""), SkinId::Classic);
+        assert_eq!(SkinId::T3.as_str(), "t3");
+        assert_eq!(SkinId::Classic.as_str(), "classic");
+    }
+
+    #[test]
+    fn classic_palette_is_unchanged() {
+        let p = CLASSIC_SKIN.p;
+        assert_eq!(p.gold, Color32::from_rgb(0xd8, 0xa2, 0x48));
+        assert_eq!(p.bright, Color32::from_rgb(0xf0, 0xd0, 0xa0));
+        assert_eq!(p.red, Color32::from_rgb(0xbb, 0x00, 0x00));
+        assert_eq!(p.field, Color32::from_rgb(0x1a, 0x0e, 0x00));
+    }
+
+    #[test]
+    fn t3_body_text_meets_aa_contrast() {
+        let p = T3_PALETTE;
+        for bg in [p.canvas, p.sidebar, p.surface, p.overlay] {
+            assert!(contrast(p.text, bg) >= 4.5, "ink on bg {bg:?}");
+            assert!(contrast(p.text_muted, bg) >= 4.5, "muted on bg {bg:?}");
+        }
+        // faint is only for tertiary hints on page/sidebar/surface backgrounds
+        for bg in [p.canvas, p.sidebar, p.surface] {
+            assert!(contrast(p.text_faint, bg) >= 4.5, "faint on bg {bg:?}");
+        }
+    }
+}

@@ -1,7 +1,9 @@
 # LOCK IN
 
 Native desktop rewrite of the old OBS todo / pomodoro / tracker dashboard.
-Same 1998 Valve-site design, no web view, no Python server, no GTK/WebKit shell.
+Two skins: the 1998 Valve-site `classic` look (default) and a flat dark `t3`
+skin with sidebar navigation, cards and Inter. No web view, no Python server,
+no GTK/WebKit shell.
 
 - Rust + `eframe`/`egui` (OpenGL), one binary.
 - SQLite via `rusqlite`, same `todo.db` schema as the Python version.
@@ -30,7 +32,25 @@ Database resolution, first match wins:
 | `Space` | start / pause timer |
 | `Ctrl+W` | hide to background |
 | `Ctrl+Q` | quit |
+| `Ctrl+T` | toggle interface (`classic` / `t3`) |
 | right click task | state menu |
+
+## Interfaces
+
+Switch live from **Settings → Interface**, the command palette
+("toggle interface", `Ctrl+K`) or `Ctrl+T`. The choice is stored as
+`ui_theme = classic | t3` in the existing settings table; `classic` is the
+default and keeps its 1998 layout, colours, fonts and spacing. The classic
+settings view gains only the toggle row; in `t3` the toggle is the segmented
+control in Settings → Appearance.
+
+The `t3` skin follows [issue #2](https://github.com/dosedaf/lock-tf-in/issues/2):
+40px title bar with timer pill, 220px sidebar (56px icon rail below 720px
+window width), max-880px content column, card-based views, Inter
+(Regular/Medium/SemiBold/Bold, OFL-1.1), and overlay menus/dialogs/toasts.
+The static HTML design reference is `design/t3-skin-mock.html`; it is not part
+of the build. egui limits: no backdrop blur, rectangular outer window corners,
+simpler shadows.
 
 Closing the window hides it; launching the binary again raises the running instance.
 No autostart is installed.
@@ -39,8 +59,8 @@ No autostart is installed.
 
 ```
 crates/core   domain + SQLite + pomodoro state machine + PNG cards + tracker/summary
-crates/app    native egui UI, theme, views
-assets        ceramic.gif, arrow.gif, Liberation Sans, icon
+crates/app    native egui UI, theme, views, t3 skin (t3.rs)
+assets        ceramic.gif, arrow.gif, Liberation Sans, Inter, icon
 packaging     desktop entry for installing later
 ```
 
