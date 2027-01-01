@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  Design reference for the "t3" skin: https://github.com/dosedaf/lock-tf-in/issues/2
+  Design reference for the "mono" skin: https://github.com/dosedaf/lock-tf-in/issues/2
 
   This is a mock only. The real skin is built in Rust (eframe/egui) in crates/app.
   It is not shipped and nothing in the app loads it.
@@ -21,7 +21,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>LOCK IN — t3 skin mock</title>
+<title>LOCK IN — mono skin mock</title>
 <style>
 :root{
   --t-canvas:#0e0e10;--t-sidebar:#141416;--t-surface:#17171a;--t-raised:#1f1f23;--t-overlay:#26262b;
@@ -420,7 +420,7 @@ select.in{appearance:none;padding-right:28px;background-image:url("data:image/sv
         <div class="ph"><div><h1>Settings</h1><div class="d">Changes save automatically</div></div></div>
         <div class="card">
           <div class="ch">Appearance</div>
-          <div class="srow"><div class="tx"><b>Interface</b><span>Classic keeps the 1998 look. T3 uses this sidebar layout.</span></div><div class="ctl"><div class="seg" id="skin"><button data-skin="classic">Classic</button><button class="on" data-skin="t3">T3</button></div></div></div>
+          <div class="srow"><div class="tx"><b>Interface</b><span>Classic keeps the 1998 look. Mono uses this sidebar layout.</span></div><div class="ctl"><div class="seg" id="skin"><button data-skin="classic">Classic</button><button class="on" data-skin="mono">Mono</button></div></div></div>
         </div>
         <div class="card">
           <div class="ch">Window</div>
@@ -490,7 +490,7 @@ select.in{appearance:none;padding-right:28px;background-image:url("data:image/sv
     <div class="menu sample"><button class="mi"><span class="chk"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4L19 7"/></svg></span>Doing</button><button class="mi">Edit details</button><button class="mi bad">Delete</button></div>
   </div>
 </div>
-<p class="cap">Proposed t3 skin, mocked at 728px wide. Click the sidebar to switch views. Hover a row for its actions. Right-click a task, or use ⋯ and +, to see popups.</p>
+<p class="cap">Proposed mono skin, mocked at 728px wide. Click the sidebar to switch views. Hover a row for its actions. Right-click a task, or use ⋯ and +, to see popups.</p>
 
 <script>
 (() => {
@@ -688,7 +688,7 @@ select.in{appearance:none;padding-right:28px;background-image:url("data:image/sv
     const seg = t.closest('.seg button');
     if (seg) {
       seg.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === seg));
-      if (seg.closest('#skin') && seg.dataset.skin === 'classic') { toast('Classic is the current 1998 skin. This mock only shows T3.'); seg.classList.remove('on'); $('[data-skin="t3"]').classList.add('on'); }
+      if (seg.closest('#skin') && seg.dataset.skin === 'classic') { toast('Classic is the current 1998 skin. This mock only shows Mono.'); seg.classList.remove('on'); $('[data-skin="mono"]').classList.add('on'); }
       else if (seg.closest('#zoom')) toast(`zoom ${seg.textContent}`);
       else if (seg.closest('#range')) $('#sum-d').textContent = seg.textContent === 'all' ? 'all time' : `last ${seg.textContent}`;
       return;

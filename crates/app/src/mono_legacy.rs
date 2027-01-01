@@ -1,4 +1,4 @@
-//! The t3 skin: sidebar navigation, card-based content, Inter, flat dark surfaces.
+//! The mono skin: sidebar navigation, card-based content, Inter, flat dark surfaces.
 #![allow(dead_code)]
 //! Classic skin rendering stays in app.rs / views.rs.
 
@@ -454,7 +454,7 @@ pub fn quiet_row(ui: &mut Ui, label: &str) -> bool {
     resp.clicked()
 }
 
-/// Quiet text-only row inside a tracker card (no chevron).
+/// Quiet disclosure row inside a tracker card.
 pub fn quiet_in_card(ui: &mut Ui, label: &str, active: bool) -> bool {
     let width = ui.available_width();
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(width, 30.0), Sense::click());
@@ -464,6 +464,13 @@ pub fn quiet_in_card(ui: &mut Ui, label: &str, active: bool) -> bool {
     } else {
         theme::text_faint()
     };
+    icon_at(
+        ui.painter(),
+        if active { "chev-down" } else { "chev-right" },
+        Pos2::new(rect.left() + 22.0, rect.center().y),
+        12.0,
+        color,
+    );
     let g = ui.painter().layout_no_wrap(
         label.to_owned(),
         FontId::new(12.0, theme::medium_family()),
@@ -609,10 +616,10 @@ pub fn seg(ui: &mut Ui, options: &[&str], current: usize) -> Option<usize> {
 // ------------------------------------------------------------------ shell
 
 impl App {
-    pub fn draw_t3(&mut self, ctx: &egui::Context) {
+    pub fn draw_mono(&mut self, ctx: &egui::Context) {
         let narrow = ctx.screen_rect().width() < 720.0;
-        self.t3_title_bar(ctx, narrow);
-        self.t3_sidebar(ctx, narrow);
+        self.mono_title_bar(ctx, narrow);
+        self.mono_sidebar(ctx, narrow);
         egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(theme::canvas()))
             .show(ctx, |ui| {
@@ -632,12 +639,12 @@ impl App {
                                 ui.spacing_mut().item_spacing = Vec2::new(8.0, 0.0);
                                 ui.add_space(if self.view == View::Timer { 0.0 } else { 4.0 });
                                 match self.view {
-                                    View::Tasks => self.t3_view_tasks(ui),
-                                    View::Tracker => self.t3_view_tracker(ui),
-                                    View::Timer => self.t3_view_timer(ui),
-                                    View::Summary => self.t3_view_summary(ui),
-                                    View::Log => self.t3_view_log(ui),
-                                    View::Settings => self.t3_view_settings(ui),
+                                    View::Tasks => self.mono_view_tasks(ui),
+                                    View::Tracker => self.mono_view_tracker(ui),
+                                    View::Timer => self.mono_view_timer(ui),
+                                    View::Summary => self.mono_view_summary(ui),
+                                    View::Log => self.mono_view_log(ui),
+                                    View::Settings => self.mono_view_settings(ui),
                                 }
                                 ui.add_space(40.0);
                             });
@@ -646,7 +653,7 @@ impl App {
             });
 
         if self.dialog.is_some() || self.settings_open {
-            egui::Area::new(egui::Id::new("t3-scrim"))
+            egui::Area::new(egui::Id::new("mono-scrim"))
                 .order(egui::Order::Foreground)
                 .fixed_pos(Pos2::ZERO)
                 .show(ctx, |ui| {
@@ -655,19 +662,19 @@ impl App {
                         .rect_filled(r, 0.0, Color32::from_rgba_unmultiplied(0, 0, 0, 150));
                 });
         }
-        self.t3_task_menu_window(ctx);
-        self.t3_tracker_menu_window(ctx);
-        self.t3_group_menu_window(ctx);
+        self.mono_task_menu_window(ctx);
+        self.mono_tracker_menu_window(ctx);
+        self.mono_group_menu_window(ctx);
         if self.settings_open {
             self.settings_popup(ctx);
         }
         self.dialog_window(ctx);
         self.palette_window(ctx);
-        self.t3_toast_window(ctx);
+        self.mono_toast_window(ctx);
 
         let border = ctx.layer_painter(egui::LayerId::new(
             egui::Order::Foreground,
-            egui::Id::new("t3-window-border"),
+            egui::Id::new("mono-window-border"),
         ));
         border.rect_stroke(
             ctx.screen_rect(),
@@ -677,12 +684,12 @@ impl App {
         );
     }
 
-    fn t3_title_bar(&mut self, ctx: &egui::Context, narrow: bool) {
+    fn mono_title_bar(&mut self, ctx: &egui::Context, narrow: bool) {
         let mut close = false;
         let mut maximize = false;
         let mut minimize = false;
         let mut goto_timer = false;
-        egui::TopBottomPanel::top("t3-top")
+        egui::TopBottomPanel::top("mono-top")
             .exact_height(40.0)
             .frame(egui::Frame::NONE.fill(theme::sidebar()))
             .show(ctx, |ui| {
@@ -691,7 +698,7 @@ impl App {
                     [bar.left_bottom(), bar.right_bottom()],
                     Stroke::new(1.0_f32, theme::border()),
                 );
-                let drag = ui.interact(bar, ui.id().with("t3-drag"), Sense::click_and_drag());
+                let drag = ui.interact(bar, ui.id().with("mono-drag"), Sense::click_and_drag());
                 if drag.drag_started() {
                     ctx.send_viewport_cmd(egui::ViewportCommand::StartDrag);
                 }
@@ -715,13 +722,13 @@ impl App {
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             ui.spacing_mut().item_spacing.x = 2.0;
                             ui.add_space(8.0);
-                            if t3_wc_button(ui, "close") {
+                            if mono_wc_button(ui, "close") {
                                 close = true;
                             }
-                            if t3_wc_button(ui, "max") {
+                            if mono_wc_button(ui, "max") {
                                 maximize = true;
                             }
-                            if t3_wc_button(ui, "min") {
+                            if mono_wc_button(ui, "min") {
                                 minimize = true;
                             }
                             ui.add_space(8.0);
@@ -731,7 +738,7 @@ impl App {
                                 self.pomo.phase.clone()
                             };
                             let clock = views::fmt_clock(self.remaining_ms());
-                            if t3_timer_pill(ui, &phase, &clock, self.pomo.running) {
+                            if mono_timer_pill(ui, &phase, &clock, self.pomo.running) {
                                 goto_timer = true;
                             }
                         });
@@ -754,14 +761,14 @@ impl App {
         }
     }
 
-    fn t3_sidebar(&mut self, ctx: &egui::Context, narrow: bool) {
+    fn mono_sidebar(&mut self, ctx: &egui::Context, narrow: bool) {
         let width = if narrow {
             theme::skin().rail_w
         } else {
             theme::skin().side_w
         };
         let margin = if narrow { 6 } else { 8 };
-        egui::SidePanel::left("t3-side")
+        egui::SidePanel::left("mono-side")
             .exact_width(width)
             .resizable(false)
             .frame(
@@ -794,7 +801,7 @@ impl App {
                 ];
                 let mut goto: Option<View> = None;
                 for (view, label, icon_name, badge) in &items {
-                    if t3_nav_item(ui, label, icon_name, badge.as_deref(), self.view == *view, narrow) {
+                    if mono_nav_item(ui, label, icon_name, badge.as_deref(), self.view == *view, narrow) {
                         goto = Some(*view);
                     }
                 }
@@ -828,7 +835,7 @@ impl App {
                         theme::ink(),
                     );
                 }
-                if t3_nav_item(ui, "Settings", "settings", None, self.view == View::Settings, narrow)
+                if mono_nav_item(ui, "Settings", "settings", None, self.view == View::Settings, narrow)
                 {
                     goto = Some(View::Settings);
                 }
@@ -840,7 +847,7 @@ impl App {
 
     // -------------------------------------------------------------- tasks
 
-    fn t3_view_tasks(&mut self, ui: &mut Ui) {
+    fn mono_view_tasks(&mut self, ui: &mut Ui) {
         let (done, total) = self.stats;
         let desc = if total > 0 {
             format!("{done} of {total} done")
@@ -930,7 +937,7 @@ impl App {
             let mut commit_edit = false;
             for task in open.iter().take(cap) {
                 let editing = self.edit_id == Some(task.id);
-                self.t3_task_row(
+                self.mono_task_row(
                     ui,
                     task,
                     false,
@@ -942,7 +949,7 @@ impl App {
                     &mut drag_started,
                     &mut drag_target,
                 );
-                if editing && self.t3_task_editor_inline(ui, task) {
+                if editing && self.mono_task_editor_inline(ui, task) {
                     commit_edit = true;
                 }
             }
@@ -963,7 +970,7 @@ impl App {
                 if !self.done_collapsed {
                     for task in &done_tasks {
                         let editing = self.edit_id == Some(task.id);
-                        self.t3_task_row(
+                        self.mono_task_row(
                             ui,
                             task,
                             true,
@@ -975,7 +982,7 @@ impl App {
                             &mut drag_started,
                             &mut drag_target,
                         );
-                        if editing && self.t3_task_editor_inline(ui, task) {
+                        if editing && self.mono_task_editor_inline(ui, task) {
                             commit_edit = true;
                         }
                     }
@@ -1032,7 +1039,7 @@ impl App {
         }
 
         if commit_add {
-            self.t3_commit_add();
+            self.mono_commit_add();
         }
         if toggle_more {
             self.tasks_expanded = !self.tasks_expanded;
@@ -1127,7 +1134,7 @@ impl App {
         }
     }
 
-    pub(crate) fn t3_commit_add(&mut self) {
+    pub(crate) fn mono_commit_add(&mut self) {
         let text = self.add_text.trim().to_string();
         if text.is_empty() {
             return;
@@ -1141,7 +1148,7 @@ impl App {
     }
 
     #[allow(clippy::too_many_arguments)]
-    pub(crate) fn t3_task_row(
+    pub(crate) fn mono_task_row(
         &self,
         ui: &mut Ui,
         task: &Task,
@@ -1184,7 +1191,7 @@ impl App {
         // state circle
         let center = Pos2::new(row.left() + 22.0, row.center().y);
         let glyph_rect = Rect::from_center_size(center, Vec2::splat(26.0));
-        let glyph = ui.interact(glyph_rect, ui.id().with(("t3-glyph", task.id)), Sense::click());
+        let glyph = ui.interact(glyph_rect, ui.id().with(("mono-glyph", task.id)), Sense::click());
         let g_hover = glyph.hovered();
         match task.state.as_str() {
             "doing" => {
@@ -1277,7 +1284,7 @@ impl App {
         );
         let del_resp = ui.interact(
             del_rect,
-            ui.id().with(("t3-del", task.id)),
+            ui.id().with(("mono-del", task.id)),
             Sense::click(),
         );
         let show_del = (hovered || del_resp.hovered()) && !editing;
@@ -1304,7 +1311,7 @@ impl App {
         hit_rect.set_right(hit_rect.right().min(clip_right));
         let text_resp = ui.interact(
             hit_rect,
-            ui.id().with(("t3-text", task.id)),
+            ui.id().with(("mono-text", task.id)),
             Sense::click_and_drag(),
         );
         if text_resp.drag_started() {
@@ -1321,7 +1328,7 @@ impl App {
     }
 
     /// Inline task editor block; returns true when Save clicked.
-    pub(crate) fn t3_task_editor_inline(&mut self, ui: &mut Ui, _task: &Task) -> bool {
+    pub(crate) fn mono_task_editor_inline(&mut self, ui: &mut Ui, _task: &Task) -> bool {
         let mut save = false;
         let mut close = false;
         let width = ui.available_width();
@@ -1337,7 +1344,7 @@ impl App {
                 ui.set_width(width - 56.0);
                 ui.spacing_mut().item_spacing = Vec2::new(8.0, 6.0);
                 ui.label(theme::t("text", 11.0).color(theme::text_muted()));
-                t3_text_input(ui, 0.0, &mut self.edit_text, None, "");
+                mono_text_input(ui, 0.0, &mut self.edit_text, None, "");
                 ui.label(theme::t("details", 11.0).color(theme::text_muted()));
                 let edit = ui.add(
                     egui::TextEdit::multiline(&mut self.edit_details)
@@ -1371,7 +1378,7 @@ impl App {
 
     // -------------------------------------------------------------- timer
 
-    fn t3_view_timer(&mut self, ui: &mut Ui) {
+    fn mono_view_timer(&mut self, ui: &mut Ui) {
         let remaining = self.remaining_ms();
         let running = self.pomo.running;
         let ended = self.pomo.ended;
@@ -1595,7 +1602,7 @@ impl App {
 
     // -------------------------------------------------------------- toast
 
-    pub(crate) fn t3_toast_window(&mut self, ctx: &egui::Context) {
+    pub(crate) fn mono_toast_window(&mut self, ctx: &egui::Context) {
         let Some(toast) = &self.toast else {
             return;
         };
@@ -1607,7 +1614,7 @@ impl App {
         let text = toast.text.clone();
         let can_undo = toast.undo;
         let mut clicked = false;
-        egui::Area::new(egui::Id::new("t3-toast"))
+        egui::Area::new(egui::Id::new("mono-toast"))
             .order(egui::Order::Foreground)
             .anchor(egui::Align2::CENTER_BOTTOM, [0.0, -20.0])
             .show(ctx, |ui| {
@@ -1677,7 +1684,7 @@ impl App {
     }
 }
 
-fn t3_wc_button(ui: &mut Ui, kind: &str) -> bool {
+fn mono_wc_button(ui: &mut Ui, kind: &str) -> bool {
     let (rect, response) = ui.allocate_exact_size(Vec2::splat(28.0), Sense::click());
     let hover = response.hovered();
     if hover {
@@ -1708,7 +1715,7 @@ fn t3_wc_button(ui: &mut Ui, kind: &str) -> bool {
     response.clicked()
 }
 
-fn t3_timer_pill(ui: &mut Ui, phase: &str, clock: &str, running: bool) -> bool {
+fn mono_timer_pill(ui: &mut Ui, phase: &str, clock: &str, running: bool) -> bool {
     let phase = phase.to_lowercase();
     let pf = FontId::new(12.0, theme::medium_family());
     let cf = FontId::new(12.0, theme::medium_family());
@@ -1777,7 +1784,7 @@ fn t3_timer_pill(ui: &mut Ui, phase: &str, clock: &str, running: bool) -> bool {
     response.clicked()
 }
 
-fn t3_nav_item(
+fn mono_nav_item(
     ui: &mut Ui,
     label: &str,
     icon_name: &str,
@@ -1868,7 +1875,7 @@ fn t3_nav_item(
     response.clicked()
 }
 
-pub(crate) fn t3_text_input(
+pub(crate) fn mono_text_input(
     ui: &mut Ui,
     width: f32,
     value: &mut String,
@@ -1882,7 +1889,7 @@ pub(crate) fn t3_text_input(
             ui.label(theme::t(label, 11.0).color(theme::text_muted()));
         }
         let w = if width > 0.0 { width } else { ui.available_width() };
-        t3_input_box(ui, w, |ui| {
+        mono_input_box(ui, w, |ui| {
             let mut te = egui::TextEdit::singleline(value)
                 .desired_width(f32::INFINITY)
                 .frame(false)
@@ -1900,7 +1907,7 @@ pub(crate) fn t3_text_input(
     changed
 }
 
-pub(crate) fn t3_input_box(
+pub(crate) fn mono_input_box(
     ui: &mut Ui,
     width: f32,
     add: impl FnOnce(&mut Ui) -> egui::Response,
@@ -1955,7 +1962,7 @@ pub(crate) fn icon_btn_rect_vis(
     visible: bool,
 ) -> bool {
     let id = ui.id().with((
-        "t3ib",
+        "monoib",
         name,
         rect.left() as i32,
         rect.top() as i32,
@@ -2027,7 +2034,7 @@ fn setting_row(ui: &mut Ui, title: &str, desc: &str, right: impl FnOnce(&mut Ui)
 impl App {
     // -------------------------------------------------------------- tracker
 
-    fn t3_view_tracker(&mut self, ui: &mut Ui) {
+    fn mono_view_tracker(&mut self, ui: &mut Ui) {
         if self.tracker.is_none() {
             self.reload_tracker();
         }
@@ -2074,7 +2081,7 @@ impl App {
             return;
         }
         for group in &payload.groups {
-            self.t3_group_card(ui, group);
+            self.mono_group_card(ui, group);
         }
         if ui.input(|i| i.pointer.any_released()) {
             if let (Some(from), Some(to)) = (self.drag_group, self.drag_group_target) {
@@ -2123,7 +2130,7 @@ impl App {
         }
     }
 
-    pub(crate) fn t3_group_card(&mut self, ui: &mut Ui, group: &TrackerGroup) {
+    pub(crate) fn mono_group_card(&mut self, ui: &mut Ui, group: &TrackerGroup) {
         ui.add_space(8.0);
         card(ui, |ui| {
             let width = ui.available_width();
@@ -2231,7 +2238,7 @@ impl App {
                     .ctx()
                     .pointer_latest_pos()
                     .unwrap_or(hrect.center());
-                self.t3_group_menu =
+                self.mono_group_menu =
                     Some((group.id, self.clamp_menu_pos(ui.ctx(), pos, 200.0, 160.0)));
             }
             let pct_label = group
@@ -2271,7 +2278,7 @@ impl App {
                 .cloned()
                 .collect();
             for s in &open {
-                self.t3_subject_row(ui, group.id, s);
+                self.mono_subject_row(ui, group.id, s);
             }
             if !hold.is_empty() {
                 if quiet_in_card(
@@ -2284,7 +2291,7 @@ impl App {
                 }
                 if !self.hold_collapsed {
                     for s in &hold {
-                        self.t3_subject_row(ui, group.id, s);
+                        self.mono_subject_row(ui, group.id, s);
                     }
                 }
             }
@@ -2299,7 +2306,7 @@ impl App {
                 }
                 if !self.done_collapsed_trk {
                     for s in &done {
-                        self.t3_subject_row(ui, group.id, s);
+                        self.mono_subject_row(ui, group.id, s);
                     }
                 }
             }
@@ -2314,7 +2321,7 @@ impl App {
                 }
                 if !self.drop_collapsed {
                     for s in &dropped {
-                        self.t3_subject_row(ui, group.id, s);
+                        self.mono_subject_row(ui, group.id, s);
                     }
                 }
             }
@@ -2350,7 +2357,7 @@ impl App {
                     self.add_subject_focus = false;
                 }
                 if edit.has_focus() && child.input(|i| i.key_pressed(egui::Key::Enter)) {
-                    self.t3_commit_add_subject(group.id);
+                    self.mono_commit_add_subject(group.id);
                 }
                 if edit.has_focus() && child.input(|i| i.key_pressed(egui::Key::Escape)) {
                     self.add_subject_group = None;
@@ -2366,7 +2373,7 @@ impl App {
                         .layout(Layout::left_to_right(Align::Center)),
                 );
                 if btn_sm(&mut child, "Add", BtnKind::Primary) {
-                    self.t3_commit_add_subject(group.id);
+                    self.mono_commit_add_subject(group.id);
                 }
             } else if quiet_in_card(ui, "Add subject", false) {
                 self.add_subject_group = Some(group.id);
@@ -2377,7 +2384,7 @@ impl App {
         });
     }
 
-    pub(crate) fn t3_commit_add_subject(&mut self, group_id: i64) {
+    pub(crate) fn mono_commit_add_subject(&mut self, group_id: i64) {
         let name = self.add_subject_text.trim().to_string();
         if name.is_empty() {
             self.add_subject_group = None;
@@ -2396,7 +2403,7 @@ impl App {
         }
     }
 
-    pub(crate) fn t3_subject_row(&mut self, ui: &mut Ui, group_id: i64, subject: &TrackerSubject) {
+    pub(crate) fn mono_subject_row(&mut self, ui: &mut Ui, group_id: i64, subject: &TrackerSubject) {
         let width = ui.available_width();
         let h = theme::skin().row_h;
         let (row, response) =
@@ -2444,7 +2451,7 @@ impl App {
         let dot_rect = Rect::from_center_size(dot_center, Vec2::splat(24.0));
         let dot = ui.interact(
             dot_rect,
-            ui.id().with(("t3-sglyph", subject.id)),
+            ui.id().with(("mono-sglyph", subject.id)),
             Sense::click(),
         );
         let dh = dot.hovered();
@@ -2547,7 +2554,7 @@ impl App {
         }
         let name_resp = ui.interact(
             name_rect,
-            ui.id().with(("t3-sname", subject.id)),
+            ui.id().with(("mono-sname", subject.id)),
             Sense::click_and_drag(),
         );
         if name_resp.drag_started() {
@@ -2613,7 +2620,7 @@ impl App {
                 }
                 ui.interact(
                     bar.expand(5.0),
-                    ui.id().with(("t3-sbar", subject.id)),
+                    ui.id().with(("mono-sbar", subject.id)),
                     Sense::hover(),
                 )
                 .on_hover_text(format!(
@@ -2636,11 +2643,11 @@ impl App {
         }
 
         if self.tracker_editor == Some(subject.id) {
-            self.t3_tracker_editor(ui, subject);
+            self.mono_tracker_editor(ui, subject);
         }
     }
 
-    fn t3_tracker_editor(&mut self, ui: &mut Ui, subject: &TrackerSubject) {
+    fn mono_tracker_editor(&mut self, ui: &mut Ui, subject: &TrackerSubject) {
         let width = ui.available_width();
         egui::Frame::new()
             .fill(theme::raised())
@@ -2652,12 +2659,12 @@ impl App {
                     ui.vertical(|ui| {
                         ui.set_width((ui.available_width() * 0.5 - 8.0).max(120.0));
                         ui.label(theme::t("name", 11.0).color(theme::text_muted()));
-                        t3_text_input(ui, 0.0, &mut self.trk_name, None, "");
+                        mono_text_input(ui, 0.0, &mut self.trk_name, None, "");
                     });
                     ui.vertical(|ui| {
                         ui.set_width((ui.available_width() - 8.0).max(120.0));
                         ui.label(theme::t("resource link (url)", 11.0).color(theme::text_muted()));
-                        t3_text_input(ui, 0.0, &mut self.trk_url, Some("https://..."), "");
+                        mono_text_input(ui, 0.0, &mut self.trk_url, Some("https://..."), "");
                     });
                 });
                 ui.label(theme::t("notes", 11.0).color(theme::text_muted()));
@@ -2690,7 +2697,7 @@ impl App {
                         let _ = self.db.subject_progress(subject.id, Some(10.0), None, "");
                         self.reload_tracker();
                     }
-                    t3_text_input(ui, 56.0, &mut self.trk_set, Some("set..."), "");
+                    mono_text_input(ui, 56.0, &mut self.trk_set, Some("set..."), "");
                     if btn_sm(ui, "Set", BtnKind::Secondary) {
                         if let Ok(value) = self.trk_set.trim().parse::<f64>() {
                             let undo = self.progress_undo(subject);
@@ -2737,7 +2744,7 @@ impl App {
 
     // -------------------------------------------------------------- menus
 
-    fn t3_menu_panel(&mut self, ctx: &egui::Context, id: &str, pos: Pos2, add: impl FnOnce(&mut Ui)) -> Rect {
+    fn mono_menu_panel(&mut self, ctx: &egui::Context, id: &str, pos: Pos2, add: impl FnOnce(&mut Ui)) -> Rect {
         let tex = self.ceramic.id();
         let area = egui::Area::new(egui::Id::new(id))
             .order(egui::Order::Foreground)
@@ -2752,24 +2759,24 @@ impl App {
         area.response.rect
     }
 
-    pub(crate) fn t3_task_menu_window(&mut self, ctx: &egui::Context) {
+    pub(crate) fn mono_task_menu_window(&mut self, ctx: &egui::Context) {
         let Some((id, pos)) = self.task_menu else {
             return;
         };
         let mut close = false;
         let mut new_state = None;
         let mut delete = false;
-        let area_rect = self.t3_menu_panel(ctx, "t3-task-menu", pos, |ui| {
+        let area_rect = self.mono_menu_panel(ctx, "mono-task-menu", pos, |ui| {
             ui.label(theme::t("set state", 11.0).color(theme::text_faint()));
-            if t3_menu_item(ui, "working on it", false) {
+            if mono_menu_item(ui, "working on it", false) {
                 new_state = Some("doing");
                 close = true;
             }
-            if t3_menu_item(ui, "not working on it", false) {
+            if mono_menu_item(ui, "not working on it", false) {
                 new_state = Some("todo");
                 close = true;
             }
-            if t3_menu_item(ui, "done", false) {
+            if mono_menu_item(ui, "done", false) {
                 new_state = Some("done");
                 close = true;
             }
@@ -2778,7 +2785,7 @@ impl App {
             let (r, _) = ui.allocate_exact_size(Vec2::new(w, 1.0), Sense::hover());
             ui.painter().rect_filled(r, 0.0, theme::border());
             ui.add_space(2.0);
-            if t3_menu_item(ui, "delete", true) {
+            if mono_menu_item(ui, "delete", true) {
                 delete = true;
                 close = true;
             }
@@ -2814,8 +2821,8 @@ impl App {
         }
     }
 
-    pub(crate) fn t3_group_menu_window(&mut self, ctx: &egui::Context) {
-        let Some((id, pos)) = self.t3_group_menu else {
+    pub(crate) fn mono_group_menu_window(&mut self, ctx: &egui::Context) {
+        let Some((id, pos)) = self.mono_group_menu else {
             return;
         };
         let group = self.tracker.as_ref().and_then(|t| {
@@ -2825,20 +2832,20 @@ impl App {
                 .cloned()
         });
         let Some(group) = group else {
-            self.t3_group_menu = None;
+            self.mono_group_menu = None;
             return;
         };
         let mut rename = false;
         let mut add_subject = false;
         let mut delete = false;
         let mut close = false;
-        let area_rect = self.t3_menu_panel(ctx, "t3-group-menu", pos, |ui| {
+        let area_rect = self.mono_menu_panel(ctx, "mono-group-menu", pos, |ui| {
             ui.label(theme::t(group.name.clone(), 11.0).color(theme::text_faint()));
-            if t3_menu_item(ui, "rename group", false) {
+            if mono_menu_item(ui, "rename group", false) {
                 rename = true;
                 close = true;
             }
-            if t3_menu_item(ui, "add subject", false) {
+            if mono_menu_item(ui, "add subject", false) {
                 add_subject = true;
                 close = true;
             }
@@ -2847,7 +2854,7 @@ impl App {
             let (r, _) = ui.allocate_exact_size(Vec2::new(w, 1.0), Sense::hover());
             ui.painter().rect_filled(r, 0.0, theme::border());
             ui.add_space(2.0);
-            if t3_menu_item(ui, "delete group", true) {
+            if mono_menu_item(ui, "delete group", true) {
                 delete = true;
                 close = true;
             }
@@ -2885,11 +2892,11 @@ impl App {
         let clicked_outside = ctx.input(|i| i.pointer.any_click())
             && pointer.map(|p| !menu_rect.contains(p)).unwrap_or(false);
         if close || clicked_outside {
-            self.t3_group_menu = None;
+            self.mono_group_menu = None;
         }
     }
 
-    pub(crate) fn t3_tracker_menu_window(&mut self, ctx: &egui::Context) {
+    pub(crate) fn mono_tracker_menu_window(&mut self, ctx: &egui::Context) {
         let Some((id, pos)) = self.tracker_menu else {
             return;
         };
@@ -2911,7 +2918,7 @@ impl App {
         let mut set_state: Option<&'static str> = None;
         let mut clear_snooze = false;
         let mut delete = false;
-        let area_rect = self.t3_menu_panel(ctx, "t3-tracker-menu", pos, |ui| {
+        let area_rect = self.mono_menu_panel(ctx, "mono-tracker-menu", pos, |ui| {
             if subject.focused_min > 0 {
                 ui.label(
                     theme::t(format!("{} focused", views::fmt_hm(subject.focused_min)), 11.0)
@@ -2930,15 +2937,15 @@ impl App {
                         .color(theme::text_faint()),
                 );
             }
-            if t3_menu_item(ui, "edit", false) {
+            if mono_menu_item(ui, "edit", false) {
                 edit = true;
                 close = true;
             }
-            if !subject.url.trim().is_empty() && t3_menu_item(ui, "open link", false) {
+            if !subject.url.trim().is_empty() && mono_menu_item(ui, "open link", false) {
                 open_link = true;
                 close = true;
             }
-            if t3_menu_item(
+            if mono_menu_item(
                 ui,
                 if subject.is_next { "clear next" } else { "set next" },
                 false,
@@ -2952,28 +2959,28 @@ impl App {
             ui.painter().rect_filled(r, 0.0, theme::border());
             ui.add_space(2.0);
             if subject.state == "paused" {
-                if t3_menu_item(ui, "resume", false) {
+                if mono_menu_item(ui, "resume", false) {
                     set_state = Some("doing");
                     close = true;
                 }
             } else if !matches!(subject.state.as_str(), "done" | "dropped")
-                && t3_menu_item(ui, "on hold", false)
+                && mono_menu_item(ui, "on hold", false)
             {
                 set_state = Some("paused");
                 close = true;
             }
             if subject.state == "dropped" {
-                if t3_menu_item(ui, "restore", false) {
+                if mono_menu_item(ui, "restore", false) {
                     set_state = Some("todo");
                     close = true;
                 }
             } else if !matches!(subject.state.as_str(), "done" | "dropped")
-                && t3_menu_item(ui, "drop this", false)
+                && mono_menu_item(ui, "drop this", false)
             {
                 set_state = Some("dropped");
                 close = true;
             }
-            if subject.snoozed && t3_menu_item(ui, "clear snooze", false) {
+            if subject.snoozed && mono_menu_item(ui, "clear snooze", false) {
                 clear_snooze = true;
                 close = true;
             }
@@ -2982,7 +2989,7 @@ impl App {
             let (r, _) = ui.allocate_exact_size(Vec2::new(w, 1.0), Sense::hover());
             ui.painter().rect_filled(r, 0.0, theme::border());
             ui.add_space(2.0);
-            if t3_menu_item(ui, "delete", true) {
+            if mono_menu_item(ui, "delete", true) {
                 delete = true;
                 close = true;
             }
@@ -3053,7 +3060,7 @@ fn normalize_url(raw: &str) -> Option<String> {
     }
 }
 
-fn t3_menu_item(ui: &mut Ui, text: &str, danger: bool) -> bool {
+fn mono_menu_item(ui: &mut Ui, text: &str, danger: bool) -> bool {
     let width = ui.available_width().max(176.0);
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(width, 30.0), Sense::click());
     let hover = resp.hovered();
@@ -3102,7 +3109,7 @@ fn cat_color(i: usize) -> Color32 {
     }
 }
 
-pub(crate) fn t3_field(
+pub(crate) fn mono_field(
     ui: &mut Ui,
     label: &str,
     width: f32,
@@ -3111,11 +3118,11 @@ pub(crate) fn t3_field(
     ui.vertical(|ui| {
         ui.spacing_mut().item_spacing = Vec2::new(0.0, 6.0);
         ui.label(theme::t(label, 11.0).color(theme::text_muted()));
-        t3_input_box(ui, width, add);
+        mono_input_box(ui, width, add);
     });
 }
 
-pub(crate) fn t3_edit(ui: &mut Ui, value: &mut String, hint: Option<&str>) -> egui::Response {
+pub(crate) fn mono_edit(ui: &mut Ui, value: &mut String, hint: Option<&str>) -> egui::Response {
     let mut te = egui::TextEdit::singleline(value)
         .desired_width(f32::INFINITY)
         .frame(false)
@@ -3129,7 +3136,7 @@ pub(crate) fn t3_edit(ui: &mut Ui, value: &mut String, hint: Option<&str>) -> eg
 impl App {
     // -------------------------------------------------------------- summary
 
-    fn t3_view_summary(&mut self, ui: &mut Ui) {
+    fn mono_view_summary(&mut self, ui: &mut Ui) {
         if self.summary.is_none() {
             self.reload_summary();
         }
@@ -3354,7 +3361,7 @@ impl App {
                         let tip = format!("{} — {}", day.date, views::fmt_hm(day.minutes));
                         let r = ui.interact(
                             rect,
-                            ui.id().with(("t3-hm", i)),
+                            ui.id().with(("mono-hm", i)),
                             Sense::hover(),
                         );
                         r.on_hover_text(tip);
@@ -3465,7 +3472,7 @@ impl App {
                         Pos2::new(rect.left() + pad + slot * i as f32, rect.top() + pad),
                         Vec2::new(slot, chart_h),
                     );
-                    ui.interact(col_rect, ui.id().with(("t3-day", i)), Sense::hover())
+                    ui.interact(col_rect, ui.id().with(("mono-day", i)), Sense::hover())
                         .on_hover_text(tip);
                 }
             }
@@ -3484,13 +3491,13 @@ impl App {
             .collect();
         if ui.available_width() >= 600.0 {
             ui.columns(2, |cols| {
-                t3_hbars_card(&mut cols[0], "Weekly", &weeks, "no weeks tracked yet");
-                t3_hbars_card(&mut cols[1], "Monthly", &months, "no months tracked yet");
+                mono_hbars_card(&mut cols[0], "Weekly", &weeks, "no weeks tracked yet");
+                mono_hbars_card(&mut cols[1], "Monthly", &months, "no months tracked yet");
             });
         } else {
-            t3_hbars_card(ui, "Weekly", &weeks, "no weeks tracked yet");
+            mono_hbars_card(ui, "Weekly", &weeks, "no weeks tracked yet");
             ui.add_space(8.0);
-            t3_hbars_card(ui, "Monthly", &months, "no months tracked yet");
+            mono_hbars_card(ui, "Monthly", &months, "no months tracked yet");
         }
 
         ui.add_space(8.0);
@@ -3534,7 +3541,7 @@ impl App {
                         Pos2::new(x, rect.top() + pad),
                         Pos2::new(x + slot, base_y),
                     ),
-                    ui.id().with(("t3-hour", h)),
+                    ui.id().with(("mono-hour", h)),
                     Sense::hover(),
                 )
                 .on_hover_text(format!("{h:02}:00 — {}m", hours.get(h).copied().unwrap_or(0)));
@@ -3577,7 +3584,7 @@ impl App {
                     .find(|m| **m == self.export_month)
                     .cloned()
                     .unwrap_or_else(|| self.export_month.clone());
-                egui::ComboBox::from_id_salt("t3-export-month")
+                egui::ComboBox::from_id_salt("mono-export-month")
                     .width(130.0)
                     .selected_text(pretty_month(&shown))
                     .show_ui(ui, |ui| {
@@ -3600,7 +3607,7 @@ impl App {
 
     // -------------------------------------------------------------- log
 
-    fn t3_view_log(&mut self, ui: &mut Ui) {
+    fn mono_view_log(&mut self, ui: &mut Ui) {
         if !self.periods_loaded {
             self.reload_periods();
         }
@@ -3627,17 +3634,17 @@ impl App {
                     ui.horizontal_wrapped(|ui| {
                         ui.spacing_mut().item_spacing.x = 16.0;
                         ui.spacing_mut().item_spacing.y = 10.0;
-                        t3_field(ui, "date", 92.0, |ui| {
-                            t3_edit(ui, &mut self.log_date, Some("YYYY-MM-DD"))
+                        mono_field(ui, "date", 92.0, |ui| {
+                            mono_edit(ui, &mut self.log_date, Some("YYYY-MM-DD"))
                         });
-                        t3_field(ui, "start", 58.0, |ui| {
-                            t3_edit(ui, &mut self.log_start, Some("HH:MM"))
+                        mono_field(ui, "start", 58.0, |ui| {
+                            mono_edit(ui, &mut self.log_start, Some("HH:MM"))
                         });
-                        t3_field(ui, "end", 58.0, |ui| {
-                            t3_edit(ui, &mut self.log_end, Some("HH:MM"))
+                        mono_field(ui, "end", 58.0, |ui| {
+                            mono_edit(ui, &mut self.log_end, Some("HH:MM"))
                         });
-                        t3_field(ui, "or min", 52.0, |ui| {
-                            t3_edit(ui, &mut self.log_minutes, Some("min"))
+                        mono_field(ui, "or min", 52.0, |ui| {
+                            mono_edit(ui, &mut self.log_minutes, Some("min"))
                         });
                     });
                     ui.horizontal_wrapped(|ui| {
@@ -3651,7 +3658,7 @@ impl App {
                                 .find(|c| Some(c.id) == self.log_category)
                                 .map(|c| c.name.clone())
                                 .unwrap_or_else(|| "Unallocated".into());
-                            egui::ComboBox::from_id_salt("t3-log-cat")
+                            egui::ComboBox::from_id_salt("mono-log-cat")
                                 .width(150.0)
                                 .selected_text(selected)
                                 .show_ui(ui, |ui| {
@@ -3679,7 +3686,7 @@ impl App {
                                 .find(|(id, _, _)| Some(*id) == self.log_subject)
                                 .map(|(_, name, _)| name.clone())
                                 .unwrap_or_else(|| "none".into());
-                            egui::ComboBox::from_id_salt("t3-log-subj")
+                            egui::ComboBox::from_id_salt("mono-log-subj")
                                 .width(200.0)
                                 .selected_text(selected)
                                 .show_ui(ui, |ui| {
@@ -3959,7 +3966,7 @@ impl App {
 
     // -------------------------------------------------------------- settings
 
-    fn t3_view_settings(&mut self, ui: &mut Ui) {
+    fn mono_view_settings(&mut self, ui: &mut Ui) {
         if self.settings_needs_sync {
             let (w, h) = self.native_window_size(ui.ctx());
             if w > 0 && h > 0 && w < 5000 && h < 4000 {
@@ -3987,17 +3994,17 @@ impl App {
         // Appearance
         card(ui, |ui| {
             card_header(ui, "Appearance", None, |_| {});
-            let cur = if self.skin == theme::SkinId::T3 { 1 } else { 0 };
+            let cur = if self.skin == theme::SkinId::Mono { 1 } else { 0 };
             setting_row(
                 ui,
                 "Interface",
-                "Classic keeps the 1998 look. T3 uses this sidebar layout.",
+                "Classic keeps the 1998 look. Mono uses this sidebar layout.",
                 |ui| {
-                    if let Some(i) = seg(ui, &["Classic", "T3"], cur) {
+                    if let Some(i) = seg(ui, &["Classic", "Mono"], cur) {
                         new_skin = Some(if i == 0 {
                             theme::SkinId::Classic
                         } else {
-                            theme::SkinId::T3
+                            theme::SkinId::Mono
                         });
                     }
                 },
@@ -4014,7 +4021,7 @@ impl App {
                 "Default size",
                 "resizing the window saves automatically",
                 |ui| {
-                    t3_input_box(ui, 62.0, |ui| {
+                    mono_input_box(ui, 62.0, |ui| {
                         ui.add(
                             egui::TextEdit::singleline(&mut self.settings_w)
                                 .frame(false)
@@ -4022,7 +4029,7 @@ impl App {
                                 .font(theme::regular_font(13.0)),
                         )
                     });
-                    t3_input_box(ui, 62.0, |ui| {
+                    mono_input_box(ui, 62.0, |ui| {
                         ui.add(
                             egui::TextEdit::singleline(&mut self.settings_h)
                                 .frame(false)
@@ -4160,7 +4167,7 @@ impl App {
                         ui.spacing_mut().item_spacing.x = 8.0;
                         ui.spacing_mut().item_spacing.y = 8.0;
                         ui.label(theme::t("merge", 12.0).color(theme::text_muted()));
-                        egui::ComboBox::from_id_salt("t3-merge-from")
+                        egui::ComboBox::from_id_salt("mono-merge-from")
                             .width(130.0)
                             .selected_text(selected_from)
                             .show_ui(ui, |ui| {
@@ -4174,7 +4181,7 @@ impl App {
                                 }
                             });
                         ui.label(theme::t("→", 12.0).color(theme::text_muted()));
-                        egui::ComboBox::from_id_salt("t3-merge-to")
+                        egui::ComboBox::from_id_salt("mono-merge-to")
                             .width(130.0)
                             .selected_text(selected_to)
                             .show_ui(ui, |ui| {
@@ -4205,7 +4212,7 @@ impl App {
                             theme::t(format!("unallocated: {}", views::fmt_hm(unalloc)), 12.0)
                                 .color(theme::text_muted()),
                         );
-                        egui::ComboBox::from_id_salt("t3-unalloc-to")
+                        egui::ComboBox::from_id_salt("mono-unalloc-to")
                             .width(130.0)
                             .selected_text(selected_unalloc)
                             .show_ui(ui, |ui| {
@@ -4348,7 +4355,7 @@ impl App {
     }
 }
 
-fn t3_hbars_card(ui: &mut Ui, title: &str, rows: &[(&str, i64)], empty: &str) {
+fn mono_hbars_card(ui: &mut Ui, title: &str, rows: &[(&str, i64)], empty: &str) {
     card(ui, |ui| {
         card_header(ui, title, None, |_| {});
         if rows.is_empty() {

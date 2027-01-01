@@ -1,7 +1,7 @@
 # LOCK IN
 
 Native desktop rewrite of the old OBS todo / pomodoro / tracker dashboard.
-Two skins: the 1998 Valve-site `classic` look (default) and a flat dark `t3`
+Two skins: the 1998 Valve-site `classic` look (default) and a flat dark `mono`
 skin with sidebar navigation, cards and Inter. No web view, no Python server,
 no GTK/WebKit shell.
 
@@ -32,19 +32,19 @@ Database resolution, first match wins:
 | `Space` | start / pause timer |
 | `Ctrl+W` | hide to background |
 | `Ctrl+Q` | quit |
-| `Ctrl+T` | toggle interface (`classic` / `t3`) |
+| `Ctrl+T` | toggle interface (`classic` / `mono`) |
 | right click task | state menu |
 
 ## Interfaces
 
 Switch live from **Settings → Interface**, the command palette
 ("toggle interface", `Ctrl+K`) or `Ctrl+T`. The choice is stored as
-`ui_theme = classic | t3` in the existing settings table; `classic` is the
+`ui_theme = classic | mono` in the existing settings table; `classic` is the
 default and keeps its 1998 layout, colours, fonts and spacing. The classic
-settings view gains only the toggle row; in `t3` the toggle is the segmented
+settings view gains only the toggle row; in `mono` the toggle is the segmented
 control in Settings → Appearance.
 
-The `t3` skin follows [issue #3](https://github.com/dosedaf/lock-tf-in/issues/3):
+The `mono` skin follows [issue #3](https://github.com/dosedaf/lock-tf-in/issues/3):
 refined 4.4 Focus hero bento layout on **Tonal 02 Mono** — pure black canvas,
 flat `#030304` borderless/shadowless cards separated by gaps and faint
 hairlines, Inter (Regular/Medium/SemiBold/Bold, OFL-1.1), 50px borderless icon
@@ -53,7 +53,7 @@ procedural cover card with editable quote + inline day note, borderless Tasks,
 two-up Tracker with dashed Add group, single-column Summary (stats, full-width
 heatmap, top categories, hidden export popover), single-column Log with modal
 entry/import, and single-column Settings. Focus/Timer settings live behind the
-card gear in a modal. Original t3 mock: `design/t3-skin-mock.html` (review
+card gear in a modal. Original mono mock: `design/mono-skin-mock.html` (review
 only, not part of the build).
 
 Closing the window hides it; launching the binary again raises the running instance.
@@ -63,7 +63,7 @@ No autostart is installed.
 
 ```
 crates/core   domain + SQLite + pomodoro state machine + PNG cards + tracker/summary
-crates/app    native egui UI, theme, views, t3 skin (t3.rs legacy, t3v2.rs)
+crates/app    native egui UI, theme, views, mono skin (mono.rs legacy, monov2.rs)
 assets        ceramic.gif, arrow.gif, Liberation Sans, Inter, icon
 packaging     desktop entry for installing later
 ```

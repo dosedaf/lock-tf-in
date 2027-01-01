@@ -7,26 +7,26 @@ use std::sync::atomic::{AtomicU8, Ordering};
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum SkinId {
     Classic,
-    T3,
+    Mono,
 }
 
 impl SkinId {
     pub fn as_str(self) -> &'static str {
         match self {
             SkinId::Classic => "classic",
-            SkinId::T3 => "t3",
+            SkinId::Mono => "mono",
         }
     }
 
     pub fn from_setting(s: &str) -> Self {
         match s {
-            "t3" => SkinId::T3,
+            "mono" | "t3" => SkinId::Mono,
             _ => SkinId::Classic,
         }
     }
 }
 
-/// Every colour used by the UI. Classic holds the 1998 palette; t3 holds the
+/// Every colour used by the UI. Classic holds the 1998 palette; mono holds the
 /// flat dark palette from issue #2.
 #[derive(Clone, Copy)]
 pub struct Palette {
@@ -60,7 +60,7 @@ pub struct Palette {
     pub cell_stroke: Color32,
     pub heat_levels: [Color32; 4],
     pub bar_zero: Color32,
-    // t3 tokens
+    // mono tokens
     pub canvas: Color32,
     pub sidebar: Color32,
     pub surface: Color32,
@@ -160,8 +160,8 @@ const CLASSIC_PALETTE: Palette = Palette {
     shadow: rgba(0, 0, 0, 128),
 };
 
-// t3 palette: Tonal 02 Mono (issue #3).
-const T3_PALETTE: Palette = Palette {
+// mono palette: Tonal 02 Mono (issue #3).
+const MONO_PALETTE: Palette = Palette {
     gold: rgb(0xf1, 0xf3, 0xf7),
     bright: rgb(0xf1, 0xf3, 0xf7),
     muted: rgb(0x9b, 0x9b, 0xa4),
@@ -255,9 +255,9 @@ const CLASSIC_SKIN: Skin = Skin {
     content_max: f32::INFINITY,
 };
 
-const T3_SKIN: Skin = Skin {
-    id: SkinId::T3,
-    p: T3_PALETTE,
+const MONO_SKIN: Skin = Skin {
+    id: SkinId::Mono,
+    p: MONO_PALETTE,
     radius_xs: 4.0,
     radius_sm: 6.0,
     radius_md: 8.0,
@@ -270,14 +270,14 @@ const T3_SKIN: Skin = Skin {
     content_max: 880.0,
 };
 
-static SKINS: [Skin; 2] = [CLASSIC_SKIN, T3_SKIN];
+static SKINS: [Skin; 2] = [CLASSIC_SKIN, MONO_SKIN];
 static ACTIVE: AtomicU8 = AtomicU8::new(0);
 
 pub fn set_active(id: SkinId) {
     ACTIVE.store(
         match id {
             SkinId::Classic => 0,
-            SkinId::T3 => 1,
+            SkinId::Mono => 1,
         },
         Ordering::Relaxed,
     );
@@ -285,13 +285,13 @@ pub fn set_active(id: SkinId) {
 
 pub fn active() -> SkinId {
     match ACTIVE.load(Ordering::Relaxed) {
-        1 => SkinId::T3,
+        1 => SkinId::Mono,
         _ => SkinId::Classic,
     }
 }
 
-pub fn is_t3() -> bool {
-    active() == SkinId::T3
+pub fn is_mono() -> bool {
+    active() == SkinId::Mono
 }
 
 pub fn skin() -> &'static Skin {
@@ -336,7 +336,7 @@ pub fn accent_hover() -> Color32 { skin().p.accent_hover }
 pub fn accent_soft() -> Color32 { skin().p.accent_soft }
 #[allow(dead_code)]
 pub fn on_accent() -> Color32 {
-    if is_t3() {
+    if is_mono() {
         Color32::from_rgb(0x07, 0x07, 0x09)
     } else {
         Color32::WHITE
@@ -365,7 +365,7 @@ pub fn text_faint() -> Color32 { skin().p.text_faint }
 pub fn shadow() -> Color32 { skin().p.shadow }
 
 pub fn regular_family() -> FontFamily {
-    if is_t3() {
+    if is_mono() {
         FontFamily::Name("inter".into())
     } else {
         FontFamily::Proportional
@@ -373,7 +373,7 @@ pub fn regular_family() -> FontFamily {
 }
 
 pub fn medium_family() -> FontFamily {
-    if is_t3() {
+    if is_mono() {
         FontFamily::Name("inter-medium".into())
     } else {
         FontFamily::Proportional
@@ -381,7 +381,7 @@ pub fn medium_family() -> FontFamily {
 }
 
 pub fn bold_family() -> FontFamily {
-    if is_t3() {
+    if is_mono() {
         FontFamily::Name("inter-semibold".into())
     } else {
         FontFamily::Name("bold".into())
@@ -390,7 +390,7 @@ pub fn bold_family() -> FontFamily {
 
 #[allow(dead_code)]
 pub fn bold_heavy_family() -> FontFamily {
-    if is_t3() {
+    if is_mono() {
         FontFamily::Name("inter-bold".into())
     } else {
         FontFamily::Name("bold".into())
@@ -398,7 +398,7 @@ pub fn bold_heavy_family() -> FontFamily {
 }
 
 pub fn italic_family() -> FontFamily {
-    if is_t3() {
+    if is_mono() {
         FontFamily::Name("inter".into())
     } else {
         FontFamily::Name("italic".into())
@@ -517,7 +517,7 @@ pub fn install(ctx: &egui::Context) {
 pub fn apply_style(ctx: &egui::Context) {
     let mut style = (*ctx.style()).clone();
     let p = skin().p;
-    if is_t3() {
+    if is_mono() {
         let w = &mut style.visuals;
         *w = egui::Visuals::dark();
         w.override_text_color = None;
@@ -635,7 +635,7 @@ pub fn apply_style(ctx: &egui::Context) {
 
 /// Red underlined text link, exact CSS-ish hit area.
 pub fn link(ui: &mut egui::Ui, text: &str, size: f32, color: Color32) -> Response {
-    if is_t3() {
+    if is_mono() {
         let base = accent_hover();
         let galley = ui.painter().layout_no_wrap(
             text.to_owned(),
@@ -690,7 +690,7 @@ pub fn link(ui: &mut egui::Ui, text: &str, size: f32, color: Color32) -> Respons
 
 /// Gold underlined link (current nav item is bright and un-underlined).
 pub fn nav_link(ui: &mut egui::Ui, text: &str, current: bool) -> Response {
-    if is_t3() {
+    if is_mono() {
         let galley = ui.painter().layout_no_wrap(
             text.to_owned(),
             FontId::new(13.0, medium_family()),
@@ -772,7 +772,7 @@ pub fn nav_link(ui: &mut egui::Ui, text: &str, current: bool) -> Response {
 
 /// 1998 bevel button.
 pub fn bevel(ui: &mut egui::Ui, text: &str, primary: bool) -> Response {
-    if is_t3() {
+    if is_mono() {
         let galley = ui.painter().layout_no_wrap(
             text.to_owned(),
             FontId::new(13.0, if primary { medium_family() } else { regular_family() }),
@@ -970,8 +970,8 @@ pub fn paint_pencil(painter: &egui::Painter, rect: Rect, color: Color32) {
 }
 
 pub fn caret_link(ui: &mut egui::Ui, text: &str, caret: Caret) -> Response {
-    let t3 = is_t3();
-    if t3 {
+    let mono = is_mono();
+    if mono {
         let galley = ui.painter().layout_no_wrap(
             text.to_owned(),
             FontId::new(12.0, medium_family()),
@@ -1141,7 +1141,7 @@ pub fn textured_panel<R>(
         add(ui)
     });
     let rect = inner.response.rect;
-    if is_t3() {
+    if is_mono() {
         let r = 12.0;
         let mut shapes = Vec::new();
         for (off, alpha) in [(18.0_f32, 34_u8), (8.0, 46), (2.0, 70)] {
@@ -1227,9 +1227,9 @@ mod tests {
     #[test]
     fn skin_setting_roundtrip() {
         assert_eq!(SkinId::from_setting("classic"), SkinId::Classic);
-        assert_eq!(SkinId::from_setting("t3"), SkinId::T3);
+        assert_eq!(SkinId::from_setting("mono"), SkinId::Mono);
         assert_eq!(SkinId::from_setting(""), SkinId::Classic);
-        assert_eq!(SkinId::T3.as_str(), "t3");
+        assert_eq!(SkinId::Mono.as_str(), "mono");
         assert_eq!(SkinId::Classic.as_str(), "classic");
     }
 
@@ -1243,8 +1243,8 @@ mod tests {
     }
 
     #[test]
-    fn t3_body_text_meets_aa_contrast() {
-        let p = T3_PALETTE;
+    fn mono_body_text_meets_aa_contrast() {
+        let p = MONO_PALETTE;
         for bg in [p.canvas, p.sidebar, p.surface, p.overlay] {
             assert!(contrast(p.text, bg) >= 4.5, "ink on bg {bg:?}");
             assert!(contrast(p.text_muted, bg) >= 4.5, "muted on bg {bg:?}");

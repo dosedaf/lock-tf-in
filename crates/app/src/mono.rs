@@ -1,4 +1,4 @@
-//! t3 skin v2 — refined 4.4 Focus hero bento layout, Tonal 02 Mono surfaces (issue #3).
+//! mono skin v2 — refined 4.4 Focus hero bento layout, Tonal 02 Mono surfaces (issue #3).
 
 use std::time::Instant;
 
@@ -8,8 +8,8 @@ use eframe::egui::{
 };
 use lockin_core::{PomoAction, Task, TrackerGroup};
 
-use crate::app::{App, DialogKind, HeatmapMode, T3Modal, UndoAction, View};
-use crate::t3::{self, BtnKind};
+use crate::app::{App, DialogKind, HeatmapMode, MonoModal, UndoAction, View};
+use crate::mono_legacy::{self as legacy, BtnKind};
 use crate::theme;
 use crate::views;
 
@@ -68,7 +68,7 @@ fn fmt_mmss(ms: i64) -> String {
 }
 
 fn hash_id(label: &str, rect: Rect) -> egui::Id {
-    egui::Id::new(("t3v2", label, rect.left() as i32, rect.top() as i32))
+    egui::Id::new(("mono", label, rect.left() as i32, rect.top() as i32))
 }
 
 // ------------------------------------------------------------------ paint helpers
@@ -344,7 +344,7 @@ fn gear_button(ui: &mut Ui, rect: Rect) -> bool {
         ui.painter()
             .rect_filled(rect, 7.0, Color32::from_white_alpha(14));
     }
-    t3::icon_at(
+    legacy::icon_at(
         ui.painter(),
         "gear",
         rect.center(),
@@ -421,7 +421,7 @@ fn scaled_btn(
     let total = galley.size().x + icon_w;
     let sx = rect.center().x - total / 2.0;
     if let Some(name) = icon {
-        t3::icon_at(
+        legacy::icon_at(
             ui.painter(),
             name,
             Pos2::new(sx + 7.0 * scale, rect.center().y),
@@ -456,7 +456,7 @@ fn scaled_icon_btn(ui: &mut Ui, name: &str, tip: &str, scale: f32) -> bool {
         Color32::from_rgb(0x05, 0x05, 0x06)
     };
     ui.painter().rect_filled(rect, 7.0, fill);
-    t3::icon_at(
+    legacy::icon_at(
         ui.painter(),
         name,
         rect.center(),
@@ -548,7 +548,7 @@ fn make_cover_image(preset: usize) -> egui::ColorImage {
 // ------------------------------------------------------------------ shell
 
 impl App {
-    pub fn draw_t3_v2(&mut self, ctx: &egui::Context) {
+    pub fn draw_mono_v2(&mut self, ctx: &egui::Context) {
         self.v2_top_bar(ctx);
         self.v2_rail(ctx);
         egui::CentralPanel::default()
@@ -581,27 +581,27 @@ impl App {
                     });
             });
 
-        let scrim = self.t3_modal.is_some() || self.dialog.is_some();
+        let scrim = self.mono_modal.is_some() || self.dialog.is_some();
         if scrim {
             let r = ctx.screen_rect();
             let p = ctx.layer_painter(egui::LayerId::new(
                 egui::Order::Foreground,
-                egui::Id::new("t3v2-scrim"),
+                egui::Id::new("mono-scrim"),
             ));
             p.rect_filled(r, 0.0, Color32::from_rgba_unmultiplied(0, 0, 0, 160));
         }
 
         self.v2_modals(ctx);
-        self.t3_task_menu_window(ctx);
-        self.t3_tracker_menu_window(ctx);
-        self.t3_group_menu_window(ctx);
+        self.mono_task_menu_window(ctx);
+        self.mono_tracker_menu_window(ctx);
+        self.mono_group_menu_window(ctx);
         self.dialog_window(ctx);
         self.palette_window(ctx);
-        self.t3_toast_window(ctx);
+        self.mono_toast_window(ctx);
 
         let border = ctx.layer_painter(egui::LayerId::new(
             egui::Order::Foreground,
-            egui::Id::new("t3v2-window-border"),
+            egui::Id::new("mono-window-border"),
         ));
         border.rect_stroke(
             ctx.screen_rect(),
@@ -615,12 +615,12 @@ impl App {
         let mut close = false;
         let mut maximize = false;
         let mut minimize = false;
-        egui::TopBottomPanel::top("t3v2-top")
+        egui::TopBottomPanel::top("mono-top")
             .exact_height(36.0)
             .frame(egui::Frame::NONE.fill(theme::canvas()))
             .show(ctx, |ui| {
                 let bar = ui.max_rect();
-                let drag = ui.interact(bar, ui.id().with("t3v2-drag"), Sense::click_and_drag());
+                let drag = ui.interact(bar, ui.id().with("mono-drag"), Sense::click_and_drag());
                 if drag.drag_started() {
                     ctx.send_viewport_cmd(egui::ViewportCommand::StartDrag);
                 }
@@ -690,7 +690,7 @@ impl App {
     }
 
     fn v2_rail(&mut self, ctx: &egui::Context) {
-        egui::SidePanel::left("t3v2-rail")
+        egui::SidePanel::left("mono-rail")
             .exact_width(50.0)
             .resizable(false)
             .frame(egui::Frame::NONE.fill(theme::canvas()))
@@ -716,8 +716,8 @@ impl App {
                     goto = Some(View::Settings);
                 }
                 if let Some(view) = goto {
-                    if self.t3_modal.is_some() {
-                        self.t3_modal = None;
+                    if self.mono_modal.is_some() {
+                        self.mono_modal = None;
                     }
                     self.set_view(view);
                 }
@@ -940,7 +940,7 @@ impl App {
                         Vec2::new(ui.available_width(), 34.0),
                         Sense::hover(),
                     );
-                    t3::icon_at(
+                    legacy::icon_at(
                         ui.painter(),
                         "plus",
                         Pos2::new(ar.left() + 6.0, ar.center().y),
@@ -987,7 +987,7 @@ impl App {
                                 .max_rect(br)
                                 .layout(Layout::left_to_right(Align::Center)),
                         );
-                        if t3::btn_sm(&mut bc, "Add", BtnKind::Primary) {
+                        if legacy::btn_sm(&mut bc, "Add", BtnKind::Primary) {
                             commit_add = true;
                         }
                     }
@@ -1001,7 +1001,7 @@ impl App {
                     let mut commit_edit = false;
                     for task in open.iter().take(cap) {
                         let editing = self.edit_id == Some(task.id);
-                        self.t3_task_row(
+                        self.mono_task_row(
                             ui,
                             task,
                             false,
@@ -1021,7 +1021,7 @@ impl App {
                             ],
                             Stroke::new(1.0_f32, Color32::from_white_alpha(8)),
                         );
-                        if editing && self.t3_task_editor_inline(ui, task) {
+                        if editing && self.mono_task_editor_inline(ui, task) {
                             commit_edit = true;
                         }
                     }
@@ -1031,18 +1031,18 @@ impl App {
                         } else {
                             format!("Show {} more", open.len() - 4)
                         };
-                        if t3::quiet_row(ui, &label) {
+                        if legacy::quiet_row(ui, &label) {
                             toggle_more = true;
                         }
                     }
                     if !done_tasks.is_empty() {
-                        if t3::quiet_row(ui, &format!("Done ({})", done_tasks.len())) {
+                        if legacy::quiet_row(ui, &format!("Done ({})", done_tasks.len())) {
                             toggle_done = true;
                         }
                         if !self.done_collapsed {
                             for task in &done_tasks {
                                 let editing = self.edit_id == Some(task.id);
-                                self.t3_task_row(
+                                self.mono_task_row(
                                     ui,
                                     task,
                                     true,
@@ -1054,7 +1054,7 @@ impl App {
                                     &mut drag_started,
                                     &mut drag_target,
                                 );
-                                if editing && self.t3_task_editor_inline(ui, task) {
+                                if editing && self.mono_task_editor_inline(ui, task) {
                                     commit_edit = true;
                                 }
                             }
@@ -1081,14 +1081,14 @@ impl App {
         });
 
         if open_settings {
-            self.t3_modal = Some(T3Modal::TimerSettings);
+            self.mono_modal = Some(MonoModal::TimerSettings);
             self.cfg_focus = self.pomo.focus_min.to_string();
             self.cfg_break = self.pomo.break_min.to_string();
             self.cfg_auto = self.pomo.auto_next;
             self.cfg_msg = None;
         }
         if commit_add {
-            self.t3_commit_add();
+            self.mono_commit_add();
         }
         if toggle_more {
             self.tasks_expanded = !self.tasks_expanded;
@@ -1193,17 +1193,17 @@ impl App {
         let (rect, _) = ui.allocate_exact_size(Vec2::new(w, h), Sense::hover());
         ui.painter().rect_filled(rect, 12.0, theme::surface());
         // texture
-        let preset = self.t3_cover_preset % 3;
-        if self.t3_cover_tex.as_ref().map(|(p, _)| *p) != Some(preset) {
+        let preset = self.mono_cover_preset % 3;
+        if self.mono_cover_tex.as_ref().map(|(p, _)| *p) != Some(preset) {
             let img = make_cover_image(preset);
             let tex = ui.ctx().load_texture(
-                format!("t3v2-cover-{preset}"),
+                format!("mono-cover-{preset}"),
                 img,
                 TextureOptions::LINEAR,
             );
-            self.t3_cover_tex = Some((preset, tex));
+            self.mono_cover_tex = Some((preset, tex));
         }
-        let tex_id = self.t3_cover_tex.as_ref().unwrap().1.id();
+        let tex_id = self.mono_cover_tex.as_ref().unwrap().1.id();
         ui.painter().image(
             tex_id,
             rect,
@@ -1218,10 +1218,10 @@ impl App {
             Color32::from_black_alpha(150),
         );
         // quote text (clipped inside card)
-        let quote = if self.t3_cover_quote.trim().is_empty() {
+        let quote = if self.mono_cover_quote.trim().is_empty() {
             "your quote".to_string()
         } else {
-            self.t3_cover_quote.clone()
+            self.mono_cover_quote.clone()
         };
         let content_rect = Rect::from_min_max(
             Pos2::new(rect.left() + pad, rect.top() + pad),
@@ -1256,8 +1256,8 @@ impl App {
             Pos2::new(rect.right() - 16.0 - pencil_sz / 2.0, rect.top() + 14.0 + pencil_sz / 2.0),
             Vec2::splat(pencil_sz),
         );
-        let p_resp = ui.interact(pencil_rect, ui.id().with("t3v2-cover-pencil"), Sense::click());
-        let p_hover = p_resp.hovered() || self.t3_cover_pop;
+        let p_resp = ui.interact(pencil_rect, ui.id().with("mono-cover-pencil"), Sense::click());
+        let p_hover = p_resp.hovered() || self.mono_cover_pop;
         ui.painter().rect_filled(
             pencil_rect,
             8.0,
@@ -1267,7 +1267,7 @@ impl App {
                 Color32::from_black_alpha(84)
             },
         );
-        t3::icon_at(
+        legacy::icon_at(
             ui.painter(),
             "pencil",
             pencil_rect.center(),
@@ -1312,17 +1312,17 @@ impl App {
         }
 
         // cover edit popover
-        let was_open = self.t3_cover_pop;
+        let was_open = self.mono_cover_pop;
         if pill_toggle {
-            self.t3_cover_pop = !self.t3_cover_pop;
+            self.mono_cover_pop = !self.mono_cover_pop;
         }
-        if self.t3_cover_pop {
+        if self.mono_cover_pop {
             let ctx = ui.ctx().clone();
             let pop_pos = Pos2::new(
                 (rect.right() - 248.0).max(ctx.screen_rect().left() + 8.0),
                 pencil_rect.bottom() + 8.0,
             );
-            let area = egui::Area::new(egui::Id::new("t3v2-cover-pop"))
+            let area = egui::Area::new(egui::Id::new("mono-cover-pop"))
                 .order(egui::Order::Foreground)
                 .fixed_pos(pop_pos)
                 .show(&ctx, |ui| {
@@ -1336,28 +1336,28 @@ impl App {
                             micro_label(ui, "QUOTE");
                             ui.add_space(6.0);
                             let resp = ui.add(
-                                egui::TextEdit::multiline(&mut self.t3_cover_quote)
+                                egui::TextEdit::multiline(&mut self.mono_cover_quote)
                                     .desired_width(f32::INFINITY)
                                     .desired_rows(3)
                                     .font(theme::regular_font(12.0)),
                             );
                             if resp.changed() {
                                 let _ = self.db.set_setting(
-                                    "ui_t3_cover_quote",
-                                    &self.t3_cover_quote,
+                                    "ui_mono_cover_quote",
+                                    &self.mono_cover_quote,
                                 );
                             }
                             ui.add_space(10.0);
                             ui.horizontal(|ui| {
                                 ui.label(theme::t("blurred cover", 10.5).color(theme::text_faint()));
                                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                    if t3::btn_sm(ui, "Shuffle", BtnKind::Secondary) {
-                                        self.t3_cover_preset = (self.t3_cover_preset + 1) % 3;
+                                    if legacy::btn_sm(ui, "Shuffle", BtnKind::Secondary) {
+                                        self.mono_cover_preset = (self.mono_cover_preset + 1) % 3;
                                         let _ = self.db.set_setting(
-                                            "ui_t3_cover_preset",
-                                            &self.t3_cover_preset.to_string(),
+                                            "ui_mono_cover_preset",
+                                            &self.mono_cover_preset.to_string(),
                                         );
-                                        self.t3_cover_tex = None;
+                                        self.mono_cover_tex = None;
                                     }
                                 });
                             });
@@ -1368,8 +1368,8 @@ impl App {
                                         .color(theme::text_faint()),
                                 );
                                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                    if t3::btn_sm(ui, "Done", BtnKind::Primary) {
-                                        self.t3_cover_pop = false;
+                                    if legacy::btn_sm(ui, "Done", BtnKind::Primary) {
+                                        self.mono_cover_pop = false;
                                     }
                                 });
                             });
@@ -1385,7 +1385,7 @@ impl App {
                         })
                         .unwrap_or(false);
                 if clicked_out {
-                    self.t3_cover_pop = false;
+                    self.mono_cover_pop = false;
                 }
             }
         }
@@ -1520,7 +1520,7 @@ impl App {
         ui.painter().rect_filled(rect, 12.0, theme::surface());
         // header interaction: drag to reorder, click collapse, right-click menu
         let header = Rect::from_min_size(rect.min, Vec2::new(w, 40.0));
-        let h_resp = ui.interact(header, ui.id().with(("t3v2-gh", group.id)), Sense::click_and_drag());
+        let h_resp = ui.interact(header, ui.id().with(("mono-gh", group.id)), Sense::click_and_drag());
         let header_hover = h_resp.hovered() || h_resp.contains_pointer();
         let collapsed = self.group_expanded.contains(&group.id);
         let dragging = self.drag_group == Some(group.id);
@@ -1560,7 +1560,7 @@ impl App {
                 );
             }
         }
-        t3::icon_at(
+        legacy::icon_at(
             ui.painter(),
             if collapsed { "chev-right" } else { "chev-down" },
             Pos2::new(rect.left() + 18.0, rect.top() + 20.0),
@@ -1604,7 +1604,7 @@ impl App {
                 .ctx()
                 .pointer_latest_pos()
                 .unwrap_or(header.center());
-            self.t3_group_menu =
+            self.mono_group_menu =
                 Some((group.id, self.clamp_menu_pos(ui.ctx(), pos, 200.0, 160.0)));
         }
         let _ = h_resp.on_hover_text(format!(
@@ -1657,22 +1657,22 @@ impl App {
             .cloned()
             .collect();
         for s in &open {
-            self.t3_subject_row(&mut child, group.id, s);
+            self.mono_subject_row(&mut child, group.id, s);
         }
         if !hold.is_empty() {
-            if t3::quiet_in_card(&mut child, &format!("On hold ({})", hold.len()), !self.hold_collapsed)
+            if legacy::quiet_in_card(&mut child, &format!("On hold ({})", hold.len()), !self.hold_collapsed)
             {
                 self.hold_collapsed = !self.hold_collapsed;
                 self.save_tracker_collapse();
             }
             if !self.hold_collapsed {
                 for s in &hold {
-                    self.t3_subject_row(&mut child, group.id, s);
+                    self.mono_subject_row(&mut child, group.id, s);
                 }
             }
         }
         if !done.is_empty() {
-            if t3::quiet_in_card(
+            if legacy::quiet_in_card(
                 &mut child,
                 &format!("Done ({})", done.len()),
                 !self.done_collapsed_trk,
@@ -1682,12 +1682,12 @@ impl App {
             }
             if !self.done_collapsed_trk {
                 for s in &done {
-                    self.t3_subject_row(&mut child, group.id, s);
+                    self.mono_subject_row(&mut child, group.id, s);
                 }
             }
         }
         if !dropped.is_empty() {
-            if t3::quiet_in_card(
+            if legacy::quiet_in_card(
                 &mut child,
                 &format!("Dropped ({})", dropped.len()),
                 !self.drop_collapsed,
@@ -1697,7 +1697,7 @@ impl App {
             }
             if !self.drop_collapsed {
                 for s in &dropped {
-                    self.t3_subject_row(&mut child, group.id, s);
+                    self.mono_subject_row(&mut child, group.id, s);
                 }
             }
         }
@@ -1707,7 +1707,7 @@ impl App {
             child.add_space((remaining - 36.0).max(2.0));
             let row_w = w;
             let (ar, _) = child.allocate_exact_size(Vec2::new(row_w, 36.0), Sense::hover());
-            t3::icon_at(
+            legacy::icon_at(
                 child.painter(),
                 "plus",
                 Pos2::new(ar.left() + 24.0, ar.center().y),
@@ -1735,7 +1735,7 @@ impl App {
                 self.add_subject_focus = false;
             }
             if edit.has_focus() && c.input(|i| i.key_pressed(egui::Key::Enter)) {
-                self.t3_commit_add_subject(group.id);
+                self.mono_commit_add_subject(group.id);
             }
             if edit.has_focus() && c.input(|i| i.key_pressed(egui::Key::Escape)) {
                 self.add_subject_group = None;
@@ -1750,8 +1750,8 @@ impl App {
                     .max_rect(br)
                     .layout(Layout::left_to_right(Align::Center)),
             );
-            if t3::btn_sm(&mut bc, "Add", BtnKind::Primary) {
-                self.t3_commit_add_subject(group.id);
+            if legacy::btn_sm(&mut bc, "Add", BtnKind::Primary) {
+                self.mono_commit_add_subject(group.id);
             }
         } else {
             let add_h = 30.0;
@@ -1766,7 +1766,7 @@ impl App {
             } else {
                 theme::text_faint()
             };
-            t3::icon_at(
+            legacy::icon_at(
                 child.painter(),
                 "plus",
                 Pos2::new(r.left() + 24.0, r.center().y),
@@ -1814,7 +1814,7 @@ impl App {
                     Vec2::splat(gear_sz),
                 );
                 if gear_button(ui, gear_rect) {
-                    self.t3_modal = Some(T3Modal::TimerSettings);
+                    self.mono_modal = Some(MonoModal::TimerSettings);
                     self.cfg_focus = self.pomo.focus_min.to_string();
                     self.cfg_break = self.pomo.break_min.to_string();
                     self.cfg_auto = self.pomo.auto_next;
@@ -2023,8 +2023,8 @@ impl App {
                 Pos2::new(r.right() - 6.0, r.center().y),
                 Vec2::new(14.0, 18.0),
             );
-            let prev = head_child.interact(prev_rect, ui.id().with("t3v2-hm-prev"), Sense::click());
-            let next = head_child.interact(next_rect, ui.id().with("t3v2-hm-next"), Sense::click());
+            let prev = head_child.interact(prev_rect, ui.id().with("mono-hm-prev"), Sense::click());
+            let next = head_child.interact(next_rect, ui.id().with("mono-hm-next"), Sense::click());
             head_child.painter().text(
                 prev_rect.center(),
                 Align2::CENTER_CENTER,
@@ -2065,7 +2065,7 @@ impl App {
         }
         // mode seg
         let cur_seg = if cur_mode == HeatmapMode::Calendar { 0 } else { 1 };
-        if let Some(i) = t3::seg(&mut head_child, &["jan 1", "first session"], cur_seg) {
+        if let Some(i) = legacy::seg(&mut head_child, &["jan 1", "first session"], cur_seg) {
             new_mode = Some(if i == 0 {
                 HeatmapMode::Calendar
             } else {
@@ -2161,7 +2161,7 @@ impl App {
                     }
                     let tip = format!("{} — {}", day.date, views::fmt_hm(day.minutes));
                     let resp =
-                        ui.interact(r, ui.id().with(("t3v2-hm", i)), Sense::hover());
+                        ui.interact(r, ui.id().with(("mono-hm", i)), Sense::hover());
                     resp.on_hover_text(tip);
                 }
             }
@@ -2208,8 +2208,8 @@ impl App {
             Vec2::splat(26.0),
         );
         // reserve manually: paint download button and place seg to its left
-        let dl_resp = ui.interact(dl_rect, ui.id().with("t3v2-dl"), Sense::click());
-        let dl_h = dl_resp.hovered() || self.t3_export_open;
+        let dl_resp = ui.interact(dl_rect, ui.id().with("mono-dl"), Sense::click());
+        let dl_h = dl_resp.hovered() || self.mono_export_open;
         ui.painter().rect_filled(
             dl_rect,
             7.0,
@@ -2219,7 +2219,7 @@ impl App {
                 Color32::from_rgb(0x05, 0x05, 0x06)
             },
         );
-        t3::icon_at(
+        legacy::icon_at(
             ui.painter(),
             "download",
             dl_rect.center(),
@@ -2230,7 +2230,7 @@ impl App {
             ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
         }
         if dl_resp.clicked() {
-            self.t3_export_open = !self.t3_export_open;
+            self.mono_export_open = !self.mono_export_open;
         }
         let mut seg_child = ui.new_child(
             egui::UiBuilder::new()
@@ -2246,7 +2246,7 @@ impl App {
             .iter()
             .position(|d| *d == self.summary_range)
             .unwrap_or(1);
-        if let Some(i) = t3::seg(&mut seg_child, &options, cur) {
+        if let Some(i) = legacy::seg(&mut seg_child, &options, cur) {
             new_range = Some(days[i]);
         }
         // rows
@@ -2303,14 +2303,14 @@ impl App {
             }
         }
         // export popover
-        let was_open = self.t3_export_open;
-        if self.t3_export_open {
+        let was_open = self.mono_export_open;
+        if self.mono_export_open {
             let ctx = ui.ctx().clone();
             let pos = Pos2::new(
                 (dl_rect.left() - 160.0).max(ctx.screen_rect().left() + 8.0),
                 dl_rect.bottom() + 6.0,
             );
-            let area = egui::Area::new(egui::Id::new("t3v2-export-pop"))
+            let area = egui::Area::new(egui::Id::new("mono-export-pop"))
                 .order(egui::Order::Foreground)
                 .fixed_pos(pos)
                 .show(&ctx, |ui| {
@@ -2324,15 +2324,15 @@ impl App {
                             micro_label(ui, "EXPORT CARD (PNG)");
                             ui.add_space(8.0);
                             ui.horizontal(|ui| {
-                                if t3::btn_sm(ui, "Today", BtnKind::Secondary) {
+                                if legacy::btn_sm(ui, "Today", BtnKind::Secondary) {
                                     export_kind = Some(lockin_core::CardKind::Day);
                                     close_export = true;
                                 }
-                                if t3::btn_sm(ui, "Week", BtnKind::Secondary) {
+                                if legacy::btn_sm(ui, "Week", BtnKind::Secondary) {
                                     export_kind = Some(lockin_core::CardKind::Week);
                                     close_export = true;
                                 }
-                                if t3::btn_sm(ui, "Month", BtnKind::Secondary) {
+                                if legacy::btn_sm(ui, "Month", BtnKind::Secondary) {
                                     if let Ok((y, m)) = parse_month(&self.export_month) {
                                         export_kind = Some(lockin_core::CardKind::Month {
                                             year: y,
@@ -2349,7 +2349,7 @@ impl App {
                                 .find(|m| **m == self.export_month)
                                 .cloned()
                                 .unwrap_or_else(|| self.export_month.clone());
-                            egui::ComboBox::from_id_salt("t3v2-export-month")
+                            egui::ComboBox::from_id_salt("mono-export-month")
                                 .width(180.0)
                                 .selected_text(pretty_month(&shown))
                                 .show_ui(ui, |ui| {
@@ -2378,7 +2378,7 @@ impl App {
             }
         }
         if close_export {
-            self.t3_export_open = false;
+            self.mono_export_open = false;
         }
 
         if let Some(range) = new_range {
@@ -2456,8 +2456,8 @@ impl App {
                     Vec2::splat(26.0),
                 );
                 let more_resp =
-                    ui.interact(more_rect, ui.id().with("t3v2-log-more"), Sense::click());
-                let mh = more_resp.hovered() || self.t3_log_menu_open;
+                    ui.interact(more_rect, ui.id().with("mono-log-more"), Sense::click());
+                let mh = more_resp.hovered() || self.mono_log_menu_open;
                 ui.painter().rect_filled(
                     more_rect,
                     7.0,
@@ -2467,7 +2467,7 @@ impl App {
                         Color32::from_rgb(0x05, 0x05, 0x06)
                     },
                 );
-                t3::icon_at(
+                legacy::icon_at(
                     ui.painter(),
                     "more",
                     more_rect.center(),
@@ -2489,7 +2489,7 @@ impl App {
                         .max_rect(log_btn_rect)
                         .layout(Layout::left_to_right(Align::Center)),
                 );
-                if t3::btn_sm(&mut lc, "Log time", BtnKind::Secondary) {
+                if legacy::btn_sm(&mut lc, "Log time", BtnKind::Secondary) {
                     open_new = true;
                 }
                 // plus icon on button is omitted; label with glyph
@@ -2558,7 +2558,7 @@ impl App {
                                 1 => theme::text_muted(),
                                 _ => theme::text_faint(),
                             };
-                            let chip_w = t3::paint_chip(
+                            let chip_w = legacy::paint_chip(
                                 ui.painter(),
                                 Pos2::new(chip_x, r.center().y),
                                 &cat_name,
@@ -2601,10 +2601,10 @@ impl App {
                                 Vec2::splat(24.0),
                             );
                             let edit_rect = del_rect.translate(Vec2::new(-26.0, 0.0));
-                            if t3::icon_btn_rect_vis(ui, edit_rect, "pencil", false, "Edit period", hovered) {
+                            if legacy::icon_btn_rect_vis(ui, edit_rect, "pencil", false, "Edit period", hovered) {
                                 edit_id = Some(p.id);
                             }
-                            if t3::icon_btn_rect_vis(ui, del_rect, "x", true, "Delete period", hovered) {
+                            if legacy::icon_btn_rect_vis(ui, del_rect, "x", true, "Delete period", hovered) {
                                 delete_id = Some(p.id);
                             }
                         }
@@ -2623,17 +2623,17 @@ impl App {
             },
         );
 
-        let was_log_menu = self.t3_log_menu_open;
+        let was_log_menu = self.mono_log_menu_open;
         if toggle_menu {
-            self.t3_log_menu_open = !self.t3_log_menu_open;
+            self.mono_log_menu_open = !self.mono_log_menu_open;
         }
-        if self.t3_log_menu_open {
+        if self.mono_log_menu_open {
             let ctx = ui.ctx().clone();
             let pos = Pos2::new(
                 (rect.right() - 212.0).max(ctx.screen_rect().left() + 8.0),
                 rect.top() + 44.0,
             );
-            let area = egui::Area::new(egui::Id::new("t3v2-log-menu"))
+            let area = egui::Area::new(egui::Id::new("mono-log-menu"))
                 .order(egui::Order::Foreground)
                 .fixed_pos(pos)
                 .show(&ctx, |ui| {
@@ -2659,7 +2659,7 @@ impl App {
                     .map(|p| !area.response.rect.expand(4.0).contains(p))
                     .unwrap_or(false);
             if open_import || (was_log_menu && clicked_out) {
-                self.t3_log_menu_open = false;
+                self.mono_log_menu_open = false;
             }
         }
         if open_new {
@@ -2671,12 +2671,12 @@ impl App {
             self.log_category = None;
             self.log_subject = None;
             self.log_msg = None;
-            self.t3_modal = Some(T3Modal::LogEntry);
+            self.mono_modal = Some(MonoModal::LogEntry);
         }
         if open_import {
             self.import_text.clear();
             self.import_msg.clear();
-            self.t3_modal = Some(T3Modal::Import);
+            self.mono_modal = Some(MonoModal::Import);
         }
         if let Some(id) = edit_id {
             if let Some((date, start, end, minutes, cat, sub)) =
@@ -2699,7 +2699,7 @@ impl App {
                 self.log_subject = sub;
                 self.log_editing = Some(id);
                 self.log_msg = None;
-                self.t3_modal = Some(T3Modal::LogEntry);
+                self.mono_modal = Some(MonoModal::LogEntry);
             }
         }
         if let Some(id) = delete_id {
@@ -2751,12 +2751,12 @@ impl App {
                     micro_label(ui, "APPEARANCE");
                     ui.add_space(2.0);
                     v2_set_row(ui, "Interface", "Classic keeps the 1998 look", |ui| {
-                        let cur = if self.skin == theme::SkinId::T3 { 1 } else { 0 };
-                        if let Some(i) = t3::seg(ui, &["Classic", "T3"], cur) {
+                        let cur = if self.skin == theme::SkinId::Mono { 1 } else { 0 };
+                        if let Some(i) = legacy::seg(ui, &["Classic", "Mono"], cur) {
                             new_skin = Some(if i == 0 {
                                 theme::SkinId::Classic
                             } else {
-                                theme::SkinId::T3
+                                theme::SkinId::Mono
                             });
                         }
                     });
@@ -2769,23 +2769,23 @@ impl App {
                     v2_set_row(ui, "Default size", "resizing saves automatically", |ui| {
                         flat_input(ui, 54.0, &mut self.settings_w, "");
                         flat_input(ui, 54.0, &mut self.settings_h, "");
-                        if t3::btn_sm(ui, "Apply", BtnKind::Secondary) {
+                        if legacy::btn_sm(ui, "Apply", BtnKind::Secondary) {
                             apply_size = true;
                         }
                     });
                     v2_hairline(ui);
                     v2_set_row(ui, "Current window", &format!("{cw} × {ch}"), |ui| {
-                        if t3::btn_sm(ui, "Fit to screen", BtnKind::Secondary) {
+                        if legacy::btn_sm(ui, "Fit to screen", BtnKind::Secondary) {
                             fit_screen = true;
                         }
-                        if t3::btn_sm(ui, "Reset", BtnKind::Secondary) {
+                        if legacy::btn_sm(ui, "Reset", BtnKind::Secondary) {
                             reset_size = true;
                         }
                     });
                     v2_hairline(ui);
                     v2_set_row(ui, "Always on top", "keeps window above other apps", |ui| {
                         let mut on = self.always_on_top;
-                        if t3::switch(ui, &mut on) {
+                        if legacy::switch(ui, &mut on) {
                             toggle_top = Some(on);
                         }
                     });
@@ -2798,7 +2798,7 @@ impl App {
                             .iter()
                             .position(|p| (*p - pct).abs() < 0.5)
                             .unwrap_or(3);
-                        if let Some(i) = t3::seg(ui, &options, cur) {
+                        if let Some(i) = legacy::seg(ui, &options, cur) {
                             set_zoom = Some(presets[i] / 100.0);
                         }
                     });
@@ -2861,10 +2861,10 @@ impl App {
                             Vec2::splat(22.0),
                         );
                         let ren_rect = del_rect.translate(Vec2::new(-24.0, 0.0));
-                        if t3::icon_btn_rect_vis(ui, ren_rect, "pencil", false, "Rename", hovered) {
+                        if legacy::icon_btn_rect_vis(ui, ren_rect, "pencil", false, "Rename", hovered) {
                             rename = Some((c.id, c.name.clone()));
                         }
-                        if t3::icon_btn_rect_vis(ui, del_rect, "x", true, "Delete", hovered) {
+                        if legacy::icon_btn_rect_vis(ui, del_rect, "x", true, "Delete", hovered) {
                             delete = Some((c.id, c.name.clone()));
                         }
                     }
@@ -2883,7 +2883,7 @@ impl App {
                     ui.horizontal_wrapped(|ui| {
                         ui.spacing_mut().item_spacing = Vec2::new(6.0, 4.0);
                         ui.label(theme::t("merge", 11.0).color(theme::text_faint()));
-                        egui::ComboBox::from_id_salt("t3v2-merge-from")
+                        egui::ComboBox::from_id_salt("mono-merge-from")
                             .width(94.0)
                             .selected_text(selected_from)
                             .show_ui(ui, |ui| {
@@ -2897,7 +2897,7 @@ impl App {
                                 }
                             });
                         ui.label(theme::t("→", 12.0).color(theme::text_faint()));
-                        egui::ComboBox::from_id_salt("t3v2-merge-to")
+                        egui::ComboBox::from_id_salt("mono-merge-to")
                             .width(94.0)
                             .selected_text(selected_to)
                             .show_ui(ui, |ui| {
@@ -2910,7 +2910,7 @@ impl App {
                                     }
                                 }
                             });
-                        if t3::btn_sm(ui, "Merge", BtnKind::Secondary) {
+                        if legacy::btn_sm(ui, "Merge", BtnKind::Secondary) {
                             do_merge = true;
                         }
                     });
@@ -2929,7 +2929,7 @@ impl App {
                             )
                             .color(theme::text_faint()),
                         );
-                        egui::ComboBox::from_id_salt("t3v2-unalloc-to")
+                        egui::ComboBox::from_id_salt("mono-unalloc-to")
                             .width(94.0)
                             .selected_text(selected_unalloc)
                             .show_ui(ui, |ui| {
@@ -2942,7 +2942,7 @@ impl App {
                                     }
                                 }
                             });
-                        if t3::btn_sm(ui, "Assign", BtnKind::Secondary) {
+                        if legacy::btn_sm(ui, "Assign", BtnKind::Secondary) {
                             do_assign = true;
                         }
                     });
@@ -3052,17 +3052,17 @@ impl App {
 
     fn v2_modals(&mut self, ctx: &egui::Context) {
         if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
-            if self.t3_modal.is_some() {
-                self.t3_modal = None;
+            if self.mono_modal.is_some() {
+                self.mono_modal = None;
             }
-            self.t3_cover_pop = false;
-            self.t3_export_open = false;
-            self.t3_log_menu_open = false;
+            self.mono_cover_pop = false;
+            self.mono_export_open = false;
+            self.mono_log_menu_open = false;
         }
-        match self.t3_modal {
-            Some(T3Modal::TimerSettings) => self.v2_timer_modal(ctx),
-            Some(T3Modal::LogEntry) => self.v2_log_modal(ctx),
-            Some(T3Modal::Import) => self.v2_import_modal(ctx),
+        match self.mono_modal {
+            Some(MonoModal::TimerSettings) => self.v2_timer_modal(ctx),
+            Some(MonoModal::LogEntry) => self.v2_log_modal(ctx),
+            Some(MonoModal::Import) => self.v2_import_modal(ctx),
             None => {}
         }
     }
@@ -3070,7 +3070,7 @@ impl App {
     fn v2_timer_modal(&mut self, ctx: &egui::Context) {
         let mut close = false;
         let mut save = false;
-        egui::Area::new(egui::Id::new("t3v2-timer-modal"))
+        egui::Area::new(egui::Id::new("mono-timer-modal"))
             .order(egui::Order::Foreground)
             .anchor(Align2::CENTER_CENTER, [0.0, 0.0])
             .show(ctx, |ui| {
@@ -3110,7 +3110,7 @@ impl App {
                             ui.label(theme::t("auto-start next phase", 12.0).color(theme::text_muted()));
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                 let mut on = self.cfg_auto;
-                                if t3::switch(ui, &mut on) {
+                                if legacy::switch(ui, &mut on) {
                                     self.cfg_auto = on;
                                 }
                             });
@@ -3130,7 +3130,7 @@ impl App {
                             .as_ref()
                             .map(|c| c.name.clone())
                             .unwrap_or_else(|| "Unallocated".into());
-                        egui::ComboBox::from_id_salt("t3v2-modal-cat")
+                        egui::ComboBox::from_id_salt("mono-modal-cat")
                             .width(w)
                             .selected_text(selected_cat)
                             .show_ui(ui, |ui| {
@@ -3160,7 +3160,7 @@ impl App {
                             .as_ref()
                             .map(|s| s.name.clone())
                             .unwrap_or_else(|| "none".into());
-                        egui::ComboBox::from_id_salt("t3v2-modal-subj")
+                        egui::ComboBox::from_id_salt("mono-modal-subj")
                             .width(w)
                             .selected_text(selected_subj)
                             .show_ui(ui, |ui| {
@@ -3196,10 +3196,10 @@ impl App {
                         ui.add_space(14.0);
                         ui.horizontal(|ui| {
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                if t3::btn_sm(ui, "Save", BtnKind::Primary) {
+                                if legacy::btn_sm(ui, "Save", BtnKind::Primary) {
                                     save = true;
                                 }
-                                if t3::btn_sm(ui, "Cancel", BtnKind::Secondary) {
+                                if legacy::btn_sm(ui, "Cancel", BtnKind::Secondary) {
                                     close = true;
                                 }
                             });
@@ -3227,7 +3227,7 @@ impl App {
             }
         }
         if close {
-            self.t3_modal = None;
+            self.mono_modal = None;
             self.cfg_msg = None;
         }
     }
@@ -3235,7 +3235,7 @@ impl App {
     fn v2_log_modal(&mut self, ctx: &egui::Context) {
         let mut close = false;
         let mut submit = false;
-        egui::Area::new(egui::Id::new("t3v2-log-modal"))
+        egui::Area::new(egui::Id::new("mono-log-modal"))
             .order(egui::Order::Foreground)
             .anchor(Align2::CENTER_CENTER, [0.0, 0.0])
             .show(ctx, |ui| {
@@ -3289,7 +3289,7 @@ impl App {
                                     .find(|c| Some(c.id) == self.log_category)
                                     .map(|c| c.name.clone())
                                     .unwrap_or_else(|| "Unallocated".into());
-                                egui::ComboBox::from_id_salt("t3v2-log-cat")
+                                egui::ComboBox::from_id_salt("mono-log-cat")
                                     .width(140.0)
                                     .selected_text(selected)
                                     .show_ui(ui, |ui| {
@@ -3322,7 +3322,7 @@ impl App {
                             .find(|(id, _, _)| Some(*id) == self.log_subject)
                             .map(|(_, name, _)| name.clone())
                             .unwrap_or_else(|| "none".into());
-                        egui::ComboBox::from_id_salt("t3v2-log-subj")
+                        egui::ComboBox::from_id_salt("mono-log-subj")
                             .width(ui.available_width())
                             .selected_text(selected)
                             .show_ui(ui, |ui| {
@@ -3355,10 +3355,10 @@ impl App {
                                 } else {
                                     "Add"
                                 };
-                                if t3::btn_sm(ui, label, BtnKind::Primary) {
+                                if legacy::btn_sm(ui, label, BtnKind::Primary) {
                                     submit = true;
                                 }
-                                if t3::btn_sm(ui, "Cancel", BtnKind::Secondary) {
+                                if legacy::btn_sm(ui, "Cancel", BtnKind::Secondary) {
                                     close = true;
                                 }
                             });
@@ -3373,7 +3373,7 @@ impl App {
             }
         }
         if close {
-            self.t3_modal = None;
+            self.mono_modal = None;
             if self.log_editing.is_some() {
                 self.log_editing = None;
             }
@@ -3385,7 +3385,7 @@ impl App {
         let mut close = false;
         let mut preview = false;
         let mut import = false;
-        egui::Area::new(egui::Id::new("t3v2-import-modal"))
+        egui::Area::new(egui::Id::new("mono-import-modal"))
             .order(egui::Order::Foreground)
             .anchor(Align2::CENTER_CENTER, [0.0, 0.0])
             .show(ctx, |ui| {
@@ -3429,13 +3429,13 @@ impl App {
                         ui.add_space(12.0);
                         ui.horizontal(|ui| {
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                if t3::btn_sm(ui, "Import", BtnKind::Primary) {
+                                if legacy::btn_sm(ui, "Import", BtnKind::Primary) {
                                     import = true;
                                 }
-                                if t3::btn_sm(ui, "Preview", BtnKind::Secondary) {
+                                if legacy::btn_sm(ui, "Preview", BtnKind::Secondary) {
                                     preview = true;
                                 }
-                                if t3::btn_sm(ui, "Cancel", BtnKind::Secondary) {
+                                if legacy::btn_sm(ui, "Cancel", BtnKind::Secondary) {
                                     close = true;
                                 }
                             });
@@ -3485,7 +3485,7 @@ impl App {
             }
         }
         if close {
-            self.t3_modal = None;
+            self.mono_modal = None;
             self.import_msg.clear();
         }
     }
@@ -3511,7 +3511,7 @@ fn v2_wc(ui: &mut Ui, kind: &str) -> bool {
     } else {
         theme::text_muted()
     };
-    t3::icon_at(
+    legacy::icon_at(
         ui.painter(),
         kind,
         rect.center(),
@@ -3531,7 +3531,7 @@ fn v2_close_x(ui: &mut Ui) -> bool {
         ui.painter()
             .rect_filled(rect, 6.0, Color32::from_white_alpha(18));
     }
-    t3::icon_at(
+    legacy::icon_at(
         ui.painter(),
         "x",
         rect.center(),
@@ -3575,7 +3575,7 @@ fn v2_rail_item(ui: &mut Ui, icon_name: &str, active: bool) -> bool {
     } else {
         Color32::from_rgba_unmultiplied(241, 243, 247, 107)
     };
-    t3::icon_at(ui.painter(), icon_name, rect.center(), 17.0, color);
+    legacy::icon_at(ui.painter(), icon_name, rect.center(), 17.0, color);
     if hover {
         ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
     }
@@ -3612,7 +3612,7 @@ fn v2_add_group_row(ui: &mut Ui, w: f32, h: f32) -> bool {
     );
     let total_w = 11.0 + 7.0 + g.size().x;
     let sx = rect.center().x - total_w / 2.0;
-    t3::icon_at(ui.painter(), "plus", Pos2::new(sx + 5.0, rect.center().y), 11.0, color);
+    legacy::icon_at(ui.painter(), "plus", Pos2::new(sx + 5.0, rect.center().y), 11.0, color);
     ui.painter().galley(
         Pos2::new(sx + 18.0, rect.center().y - g.size().y / 2.0),
         g,

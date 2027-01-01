@@ -1,6 +1,6 @@
 mod app;
-mod t3;
-mod t3v2;
+mod mono;
+mod mono_legacy;
 mod theme;
 mod views;
 

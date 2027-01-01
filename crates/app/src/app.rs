@@ -105,7 +105,7 @@ pub enum DialogKind {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum T3Modal {
+pub enum MonoModal {
     TimerSettings,
     LogEntry,
     Import,
@@ -179,14 +179,14 @@ pub struct App {
     pub drop_collapsed: bool,
     pub tracker_editor: Option<i64>,
     pub tracker_menu: Option<(i64, Pos2)>,
-    pub t3_group_menu: Option<(i64, Pos2)>,
-    pub t3_modal: Option<T3Modal>,
-    pub t3_cover_pop: bool,
-    pub t3_cover_quote: String,
-    pub t3_cover_preset: usize,
-    pub t3_cover_tex: Option<(usize, TextureHandle)>,
-    pub t3_export_open: bool,
-    pub t3_log_menu_open: bool,
+    pub mono_group_menu: Option<(i64, Pos2)>,
+    pub mono_modal: Option<MonoModal>,
+    pub mono_cover_pop: bool,
+    pub mono_cover_quote: String,
+    pub mono_cover_preset: usize,
+    pub mono_cover_tex: Option<(usize, TextureHandle)>,
+    pub mono_export_open: bool,
+    pub mono_log_menu_open: bool,
     pub summary_cats: Vec<(String, i64)>,
     pub task_menu: Option<(i64, Pos2)>,
     pub drag_task: Option<i64>,
@@ -298,12 +298,14 @@ impl App {
             "settings" => View::Settings,
             _ => View::Tasks,
         };
-        let t3_cover_quote = db.get_setting_or(
-            "ui_t3_cover_quote",
-            "stay in your lane,\nfinish the thing.",
-        );
-        let t3_cover_preset = db
-            .get_setting("ui_t3_cover_preset")
+        // "ui_t3_*" keys are legacy aliases from before the rename to mono.
+        let mono_cover_quote = db
+            .get_setting("ui_mono_cover_quote")
+            .or_else(|| db.get_setting("ui_t3_cover_quote"))
+            .unwrap_or_else(|| "stay in your lane,\nfinish the thing.".to_string());
+        let mono_cover_preset = db
+            .get_setting("ui_mono_cover_preset")
+            .or_else(|| db.get_setting("ui_t3_cover_preset"))
             .and_then(|v| v.parse::<usize>().ok())
             .unwrap_or(0)
             % 3;
@@ -374,14 +376,14 @@ impl App {
             drop_collapsed,
             tracker_editor: None,
             tracker_menu: None,
-            t3_group_menu: None,
-            t3_modal: None,
-            t3_cover_pop: false,
-            t3_cover_quote,
-            t3_cover_preset,
-            t3_cover_tex: None,
-            t3_export_open: false,
-            t3_log_menu_open: false,
+            mono_group_menu: None,
+            mono_modal: None,
+            mono_cover_pop: false,
+            mono_cover_quote,
+            mono_cover_preset,
+            mono_cover_tex: None,
+            mono_export_open: false,
+            mono_log_menu_open: false,
             summary_cats: Vec::new(),
             task_menu: None,
             drag_task: None,
@@ -837,8 +839,8 @@ impl App {
             }
             PaletteAction::ToggleSkin => {
                 let next = match self.skin {
-                    theme::SkinId::Classic => theme::SkinId::T3,
-                    theme::SkinId::T3 => theme::SkinId::Classic,
+                    theme::SkinId::Classic => theme::SkinId::Mono,
+                    theme::SkinId::Mono => theme::SkinId::Classic,
                 };
                 self.set_skin(ctx, next);
             }
@@ -1055,8 +1057,8 @@ impl App {
 
         self.frames += 1;
         self.update_title(ctx);
-        if self.skin == theme::SkinId::T3 {
-            self.draw_t3_v2(ctx);
+        if self.skin == theme::SkinId::Mono {
+            self.draw_mono_v2(ctx);
             self.maybe_screenshot(ctx);
             return;
         }
@@ -1166,7 +1168,7 @@ impl App {
             egui::Id::new("window-border"),
         ));
         let screen = ctx.screen_rect();
-        if theme::is_t3() {
+        if theme::is_mono() {
             border.rect_stroke(
                 screen,
                 0.0,
@@ -1410,8 +1412,8 @@ impl App {
 
     pub fn toggle_skin(&mut self, ctx: &egui::Context) {
         let next = match self.skin {
-            theme::SkinId::Classic => theme::SkinId::T3,
-            theme::SkinId::T3 => theme::SkinId::Classic,
+            theme::SkinId::Classic => theme::SkinId::Mono,
+            theme::SkinId::Mono => theme::SkinId::Classic,
         };
         self.set_skin(ctx, next);
     }
@@ -1480,7 +1482,7 @@ impl App {
     fn paint_background(&self, ctx: &egui::Context) {
         let painter = ctx.layer_painter(egui::LayerId::background());
         let screen = ctx.screen_rect();
-        if theme::is_t3() {
+        if theme::is_mono() {
             painter.rect_filled(screen, 0.0, theme::canvas());
             return;
         }

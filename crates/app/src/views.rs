@@ -1766,13 +1766,13 @@ impl App {
             ));
         }
         ui.label(theme::i("keeps the window above other apps", 11.0).color(theme::dim()));
-        let mut t3 = self.skin == theme::SkinId::T3;
-        let skin_box = ui.checkbox(&mut t3, "t3 interface");
+        let mut mono = self.skin == theme::SkinId::Mono;
+        let skin_box = ui.checkbox(&mut mono, "mono interface");
         if skin_box.changed() {
             self.set_skin(
                 ui.ctx(),
-                if t3 {
-                    theme::SkinId::T3
+                if mono {
+                    theme::SkinId::Mono
                 } else {
                     theme::SkinId::Classic
                 },
